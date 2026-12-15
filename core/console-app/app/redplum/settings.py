@@ -288,11 +288,11 @@ ACCOUNT_LOGOUT_REDIRECT_URL = 'account_login'
 ACCOUNT_LOGOUT_ON_GET = True
 
 # usernameとemailのどちらでもログイン可能
-ACCOUNT_AUTHENTICATION_METHOD = 'username_email'
+ACCOUNT_LOGIN_METHODS = {'email', 'username'}
 # ログインフォームの「記憶する」チェックボックスでセッション長を制御
 ACCOUNT_SESSION_REMEMBER = None
-# ユーザーにユーザー名の入力を求めない
-ACCOUNT_USERNAME_REQUIRED = False
+# サインアップで入力する項目（*は必須）。ユーザー名は求めず、メールアドレスは必須
+ACCOUNT_SIGNUP_FIELDS = ['email*', 'password1*', 'password2*']
 # メールアドレスの確認（django-allauth）。環境変数ACCOUNT_EMAIL_VERIFICATIONで切り替える:
 #   'mandatory'（既定）: 確認メールのリンクを開くまでログインできない
 #   'optional'         : 確認メールは送るが、確認しなくてもログインできる
@@ -304,8 +304,6 @@ if ACCOUNT_EMAIL_VERIFICATION not in ('mandatory', 'optional', 'none'):
         "ACCOUNT_EMAIL_VERIFICATION must be one of 'mandatory', 'optional' or 'none' "
         f"(got {ACCOUNT_EMAIL_VERIFICATION!r})."
     )
-# サインアップの際には、Eメールアドレスの入力が必要
-ACCOUNT_EMAIL_REQUIRED = True
 # ユーザーがサインアップする際に、メールアドレスの確認を行う
 ACCOUNT_EMAIL_CONFIRMATION_REQUIRED = True
 
@@ -411,12 +409,22 @@ STATICFILES_DIRS = [
     os.path.join(BASE_DIR, 'core', 'static'),
 ]
 
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+STORAGES = {
+    'default': {
+        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+    },
+    'staticfiles': {
+        'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage',
+    },
+}
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/4.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# スキームなしで入力されたURLを https:// として扱う（Django 6.0の既定に合わせる）
+FORMS_URLFIELD_ASSUME_HTTPS = True
 
 # メール送信（パスワードリセット・招待・メールアドレスの確認・サポートへの問い合わせ）。
 # SMTP_SERVERが未設定なら送信せず、メールの内容をコンテナのログに出す（console backend）。
