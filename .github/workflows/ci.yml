@@ -1,0 +1,108 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  platform:
+    name: platform (pytest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: platform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: platform/pyproject.toml
+      - run: pip install -e '.[dev]'
+      - run: pytest
+
+  api:
+    name: api (pytest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: core/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            core/api/app/requirements.txt
+            core/api/requirements-dev.txt
+      - run: pip install -e ../../platform -r app/requirements.txt -r requirements-dev.txt
+      - run: pytest
+
+  console:
+    name: console-app (Django checks)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: core/console-app/app
+    env:
+      # 設定の読み込みに必要な値だけを与える（データベースには接続しない）。
+      PRODUCTION_HOST: localhost
+      PG_DATABASE: gen2go
+      PG_USER: gen2go
+      PG_PASSWORD: unused
+      PG_HOST: 127.0.0.1
+      PG_PORT: "5432"
+      DJANGO_SECRET_KEY: ci-only-secret-key-not-used-anywhere-else
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: core/console-app/app/requirements.txt
+      - run: pip install -e ../../../platform -r requirements.txt
+      - name: Generate a serialize key
+        run: echo "DJANGO_SERIALIZE_KEY=$(python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())')" >> "$GITHUB_ENV"
+      - run: python manage.py check
+      - name: Check for missing migrations
+        run: python manage.py makemigrations --check --dry-run
+
+  chat-widget:
+    name: chat-widget (jest, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: core/widgets/chat-widget
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: core/widgets/chat-widget/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+
+  docker-compose:
+    name: docker compose (config, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: deploy/docker-compose
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create .env
+        run: ./init-env.sh > /dev/null
+      - run: docker compose config -q
+      - run: docker compose --profile caddy config -q
+      - run: docker compose build

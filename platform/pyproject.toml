@@ -5,10 +5,10 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "gen2go-platform"
 version = "0.1.0"
-description = "Gen2Go services shared infrastructure abstraction layer (ObjectStorage / Queue / KVStore / Secrets-Config)"
+description = "Shared infrastructure library for Gen2Go services (object storage, job queue, key-value stores)"
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "Proprietary" }
+license = { text = "Apache-2.0" }
 
 # 実体を持つ依存はここには書かない。各サービスのrequirements.txtが
 # boto3/SQLAlchemy等の具体的なバージョンを既に固定しているため、
@@ -25,7 +25,8 @@ dev = [
     # 含めないが（上記コメント参照）、platform単体でテストを回すには
     # ここで用意する必要がある。
     "boto3",
-    "sqlalchemy",
+    # 会話履歴のテストが使うSQLAlchemyの非同期機能には greenlet が要る。
+    "sqlalchemy[asyncio]",
     "langchain-core",
     "langchain-community",
 ]
