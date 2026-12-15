@@ -7,13 +7,12 @@ from llama_index.embeddings.cohere import CohereEmbedding
 from llama_index.vector_stores.postgres import PGVectorStore
 from llama_index.core.ingestion import IngestionPipeline
 from llama_index.core.node_parser import LangchainNodeParser
-from langchain.text_splitter import RecursiveCharacterTextSplitter
-from langchain.text_splitter import SpacyTextSplitter
-from langchain.text_splitter import TokenTextSplitter
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langchain_text_splitters import SpacyTextSplitter
+from langchain_text_splitters import TokenTextSplitter
 from llama_index.readers.file import (
     DocxReader,
 )
-from llama_index.readers.web import SitemapReader
 from pptx import Presentation
 from PIL import Image
 from reader.custom_pdf_reader import PDFReader
