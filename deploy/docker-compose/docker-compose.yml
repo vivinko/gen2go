@@ -148,7 +148,7 @@ services:
       retries: 10
 
   minio:
-    image: minio/minio:latest
+    image: quay.io/minio/minio:latest
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
@@ -169,7 +169,7 @@ services:
   # 対象バケット名は core/console-app のINDEXER_S3_BUCKET_NAME、core/api・core/indexer の
   # S3_BUCKET_NAMEが同一の値を指す想定。
   minio-init:
-    image: minio/mc:latest
+    image: quay.io/minio/mc:latest
     depends_on:
       minio:
         condition: service_healthy

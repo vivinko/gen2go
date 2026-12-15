@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61.0"]
+requires = ["setuptools>=77.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Shared infrastructure library for Gen2Go services (object storage, job queue, key-value stores)"
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "Apache-2.0" }
+license = "Apache-2.0"
 
 # 実体を持つ依存はここには書かない。各サービスのrequirements.txtが
 # boto3/SQLAlchemy等の具体的なバージョンを既に固定しているため、

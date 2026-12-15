@@ -126,6 +126,24 @@ docker compose up -d --build
 - `https://console.<ドメイン>` に `admin` でログインできること
 - プロンプトを作って、チャット画面で応答が返ること
 
+## イメージの取得に失敗する場合
+
+`minio/mc` または `minio/minio` に対して `pull access denied` が出る場合は、
+`deploy/docker-compose/docker-compose.yml` のイメージ取得先を確認してください。
+MinIOのDocker Hubイメージは取得できなくなっているため、この構成では
+`quay.io/minio/minio:latest` と `quay.io/minio/mc:latest` を使います。
+参考: [XTDBでの同事象の報告](https://github.com/xtdb/xtdb/issues/6061)。
+
+古い設定の場合は更新するか、上記2つの取得先へ変更し、同じディレクトリで再実行します。
+
+```sh
+docker compose pull postgres minio minio-init
+docker compose up -d --build
+```
+
+他のイメージに出る `Interrupted` は、いずれかの取得失敗に伴う中断の場合があります。
+まず最初の `Error` を解消して再実行してください。
+
 ## メール
 
 `.env` の `SMTP_SERVER` が空のあいだは、メールを送らずに内容を console-app のログに出します。
