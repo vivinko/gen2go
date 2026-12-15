@@ -3,7 +3,7 @@
 # ビルドしたgen2go.jsは、このAPIの/static/js/gen2go.jsとして配信する。接続先のAPIはスクリプトの
 # 配信元から自動で決まるため、ビルド時にENDPOINTを渡す必要はない。
 ####################################################################
-FROM node:20-slim AS gen2go-js
+FROM node:24-slim AS gen2go-js
 WORKDIR /build
 COPY core/widgets/gen2go-js/package.json core/widgets/gen2go-js/yarn.lock ./
 RUN yarn install --frozen-lockfile

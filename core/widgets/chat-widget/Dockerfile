@@ -11,7 +11,7 @@
 # リポジトリルートをコンテキストにする必要がない）。
 #   docker build -f core/widgets/chat-widget/Dockerfile -t gen2go-chat:local core/widgets/chat-widget/
 ####################################################################
-FROM node:20-slim AS build
+FROM node:24-slim AS build
 
 WORKDIR /app
 COPY package.json package-lock.json ./
