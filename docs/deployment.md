@@ -126,7 +126,45 @@ docker compose up -d --build
 - `https://console.<ドメイン>` に `admin` でログインできること
 - プロンプトを作って、チャット画面で応答が返ること
 
-## オブジェクトストレージのイメージ
+## トラブル対処
+
+### ポートが使用中で起動しない
+
+次のように `address already in use` が出る場合は、そのポートをサーバーの別のプログラムがすでに使っています。
+
+```
+failed to bind host port 127.0.0.1:8081/tcp: address already in use
+```
+
+1つのサービスが起動できないと、ほかのサービスも `Skipped` や `not started` になって止まります。最初の `Error` が原因です。
+
+Gen2Goが使うポートを、まとめて確認します。
+
+```sh
+sudo ss -ltnp | grep -E ':(8000|8080|8081|5432|9000|9001|80|443)\b'
+```
+
+使われているポートは、`.env` で空いている番号に変えます。
+
+| `.env` の項目 | 既定 | サービス |
+|---|---|---|
+| `CONSOLE_PORT` | `8000` | console-app |
+| `API_PORT` | `8080` | api |
+| `CHAT_WIDGET_PORT` | `8081` | chat-widget |
+| `PG_PORT` | `5432` | PostgreSQL |
+| `MINIO_API_PORT` / `MINIO_CONSOLE_PORT` | `9000` / `9001` | オブジェクトストレージ |
+| `HTTP_PORT` / `HTTPS_PORT` | `80` / `443` | 同梱のCaddy |
+
+- **同梱のCaddyを使う場合**：Caddyは各サービスにDockerの中で直接つなぐので、上の表の `HTTP_PORT` / `HTTPS_PORT` 以外は、番号を変えてもほかの設定は要りません。80番・443番をすでにnginxなどが使っている場合は、Caddyは使わずに「[別のリバースプロキシを使う場合](#別のリバースプロキシhestiacpなどを使う場合)」の構成にしてください。
+- **別のリバースプロキシを使う場合**：転送先（`proxy_pass http://127.0.0.1:8081/;` など）の番号を、変えた番号にそろえてください。
+
+変えたら、同じディレクトリで再実行します。
+
+```sh
+docker compose up -d --build
+```
+
+### オブジェクトストレージのイメージを取得できない
 
 MinIOの公式イメージ（Docker Hubの `minio/minio`・`minio/mc`、quay.ioの `quay.io/minio/*`）は、配布が止まり取得できなくなりました。この構成では、MinIO互換のフォークである [Silo](https://github.com/pgsty/silo)（`pgsty/silo`）を使います。データの形式・環境変数・`mc` コマンドはMinIOと同じなので、MinIOで作ったデータボリュームをそのまま使えます。
 
