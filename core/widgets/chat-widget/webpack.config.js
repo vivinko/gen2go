@@ -56,8 +56,6 @@ module.exports = (env, argv) => {
                                 api: 'modern',
                                 sassOptions: {
                                     quietDeps: true,
-                                    // styles.scss の @import は将来のSassでなくなる。@use への書き換えは別途行う
-                                    silenceDeprecations: ['import'],
                                 }
                             }
                         },

@@ -1,11 +1,18 @@
-$default-bg-color: #fff;
-@import '/node_modules/@chatscope/chat-ui-kit-styles/themes/default/main';
+// highlight.js のスタイルは他より先に出力する（以前の @import と同じ順序）
+@use '/node_modules/highlight.js/styles/github-dark';
 
+@use '/node_modules/@chatscope/chat-ui-kit-styles/themes/default/main' with (
+    $default-bg-color: #fff
+);
+
+// fontawesome と regular は別のモジュールなので、それぞれにフォントの場所を渡す
 $fa-font-path: '/node_modules/@fortawesome/fontawesome-free/webfonts';
-@import '/node_modules/@fortawesome/fontawesome-free/scss/fontawesome';
-@import '/node_modules/@fortawesome/fontawesome-free/scss/regular';
-
-@import '/node_modules/highlight.js/styles/github-dark.css';
+@use '/node_modules/@fortawesome/fontawesome-free/scss/fontawesome' with (
+    $fa-font-path: $fa-font-path
+);
+@use '/node_modules/@fortawesome/fontawesome-free/scss/regular' with (
+    $fa-font-path: $fa-font-path
+);
 
 #gen2go-chat-container.popup {
     transition: opacity 1s ease;
