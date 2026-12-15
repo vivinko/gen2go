@@ -27,7 +27,7 @@ Gen2Goは、業務に生成AIを組み込むためのプラットフォームで
 | `platform` | 各サービスが共有する、ストレージ・キュー・KVSのライブラリ |
 | `deploy/docker-compose` | Docker Composeの構成、バックアップ・復元のスクリプト |
 
-データは、PostgreSQL（pgvector）とS3互換のオブジェクトストレージ（MinIO）に保存します。
+データは、PostgreSQL（pgvector）とS3互換のオブジェクトストレージ（MinIO互換の [Silo](https://github.com/pgsty/silo)）に保存します。
 
 ## はじめかた
 

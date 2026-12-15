@@ -147,8 +147,10 @@ services:
       timeout: 5s
       retries: 10
 
+  # MinIO公式のイメージは配布が止まったため、MinIO互換のフォーク Silo（pgsty/silo）を使う。
+  # データの形式・環境変数・mcコマンドはMinIOと同じ。サービス名は互換のため minio のまま。
   minio:
-    image: quay.io/minio/minio:latest
+    image: pgsty/silo:RELEASE.2026-12-07T07-00-00Z
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
@@ -169,7 +171,7 @@ services:
   # 対象バケット名は core/console-app のINDEXER_S3_BUCKET_NAME、core/api・core/indexer の
   # S3_BUCKET_NAMEが同一の値を指す想定。
   minio-init:
-    image: quay.io/minio/mc:latest
+    image: pgsty/silo:RELEASE.2026-12-07T07-00-00Z
     depends_on:
       minio:
         condition: service_healthy

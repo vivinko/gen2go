@@ -126,23 +126,18 @@ docker compose up -d --build
 - `https://console.<ドメイン>` に `admin` でログインできること
 - プロンプトを作って、チャット画面で応答が返ること
 
-## イメージの取得に失敗する場合
+## オブジェクトストレージのイメージ
 
-`minio/mc` または `minio/minio` に対して `pull access denied` が出る場合は、
-`deploy/docker-compose/docker-compose.yml` のイメージ取得先を確認してください。
-MinIOのDocker Hubイメージは取得できなくなっているため、この構成では
-`quay.io/minio/minio:latest` と `quay.io/minio/mc:latest` を使います。
-参考: [XTDBでの同事象の報告](https://github.com/xtdb/xtdb/issues/6061)。
+MinIOの公式イメージ（Docker Hubの `minio/minio`・`minio/mc`、quay.ioの `quay.io/minio/*`）は、配布が止まり取得できなくなりました。この構成では、MinIO互換のフォークである [Silo](https://github.com/pgsty/silo)（`pgsty/silo`）を使います。データの形式・環境変数・`mc` コマンドはMinIOと同じなので、MinIOで作ったデータボリュームをそのまま使えます。
 
-古い設定の場合は更新するか、上記2つの取得先へ変更し、同じディレクトリで再実行します。
+古い `docker-compose.yml` で `pull access denied` や `401 Unauthorized` が出る場合は、このリポジトリを更新してから、同じディレクトリで次を実行してください。
 
 ```sh
-docker compose pull postgres minio minio-init
+docker compose pull minio minio-init
 docker compose up -d --build
 ```
 
-他のイメージに出る `Interrupted` は、いずれかの取得失敗に伴う中断の場合があります。
-まず最初の `Error` を解消して再実行してください。
+ほかのイメージに出る `Interrupted` は、いずれかの取得の失敗に伴う中断の場合があります。最初の `Error` を解消してから再実行してください。
 
 ## メール
 
