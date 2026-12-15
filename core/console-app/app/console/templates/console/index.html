@@ -1,0 +1,142 @@
+{% extends 'core/layout.html' %}
+{% load static %}
+{% load humanize %}
+{% block title %}ホーム{% endblock %}
+{% block headertitleicon %}home{% endblock %}
+{% block headertitle %}ホーム{% endblock %}
+{% block content %}
+<!-- Main page content-->
+<div class="container-xl px-4">
+    <div class="row">
+        <div class="col-xxl-12 col-xl-12 mb-4">
+            <div class="card h-100">
+                <div class="card-body h-100 p-5">
+                    <div class="row align-items-center">
+                        <div class="col-xl-8 col-xxl-12">
+                            <div class="text-center text-xl-start text-xxl-center mb-4 mb-xl-0 mb-xxl-4">
+                                <h1 class="text-primary">Welcome to {{ APP_NAME }}!</h1>
+                                <p class="text-gray-700 mb-0">業務にあっという間に組み込める生成AI</p>
+                            </div>
+                        </div>
+                        <div class="col-xl-4 col-xxl-12 text-center d-none d-xl-block"><span class="icon-stack bg-primary-soft text-primary" style="width: 8rem; height: 8rem;"><i data-feather="cpu" class="feather-xl"></i></span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% if current_group_my_role != 'CHAT_ONLY' and prompt_count == 0 %}
+    <div class="row">
+        <div class="col-12 mb-4">
+            <div class="alert alert-info" role="alert">
+                まだプロンプトがありません。テンプレートから作成できます。
+                　
+                <a class="btn btn-sm btn-primary" href="{% url 'prompt_template' %}">テンプレートから作成</a>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    {% if consumption_alert %}
+    <div class="row">
+        <div class="col-12 mb-4">
+            <div class="alert alert-danger" role="alert">
+                月間消費クレジットが現在のプランの上限 {{ consumption_alert.threshold|intcomma }} に到達しました（{{ consumption_alert.current|intcomma }}）。
+                {% if consumption_alert.plan_code == 'PAID' or consumption_alert.plan_code == 'PAID_BUSINESS' %}従量課金でのご利用となります。{% endif %}
+                {% if consumption_alert.plan_code == 'NO_CHARGE_PLAN' %}<br /><a href="/change_plan/">プランの変更</a>をいただくか、来月1日以降に再度使用可能となります。{% endif %}
+                {% if consumption_alert.updated_at %}<br />最終更新日時: {{ consumption_alert.updated_at|date:"Y/n/j H:i" }}。{% endif %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    <div class="row">
+        {% if current_group_my_role != 'CHAT_ONLY' %}
+        <div class="col-lg-6 col-xl-4 mb-4">
+            <div class="card bg-primary text-white h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="me-3">
+                            <div class="text-white-100 small">プロンプト</div>
+                            <div class="text-lg fw-bold">{{ prompt_count|intcomma }}</div>
+                        </div>
+                        <i class="feather-xl text-white-50" data-feather="zap"></i>
+                    </div>
+                </div>
+                <div class="card-footer d-flex align-items-center justify-content-between small">
+                    <a class="text-white stretched-link" href="{% url 'prompt_index' %}">設定する</a>
+                    <div class="text-white"><i class="fas fa-angle-right"></i></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6 col-xl-4 mb-4">
+            <div class="card bg-success text-white h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="me-3">
+                            <div class="text-white-100 small">ナレッジストア</div>
+                            <div class="text-lg fw-bold">{{ knowledge_store_count|intcomma }}</div>
+                        </div>
+                        <i class="feather-xl text-white-50" data-feather="book"></i>
+                    </div>
+                </div>
+                <div class="card-footer d-flex align-items-center justify-content-between small">
+                    <a class="text-white stretched-link" href="{% url 'knowledge_store_index' %}">設定する</a>
+                    <div class="text-white"><i class="fas fa-angle-right"></i></div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        <div class="col-lg-6 col-xl-4 mb-4">
+            <div class="card bg-warning text-white h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="me-3">
+                            <div class="text-white-100 small">ナレッジチャット</div>
+                            <div class="text-lg fw-bold">{{ chat_count|intcomma }}</div>
+                        </div>
+                        <i class="feather-xl text-white-50" data-feather="message-circle"></i>
+                    </div>
+                </div>
+                <div class="card-footer d-flex align-items-center justify-content-between small">
+                    <a class="text-white stretched-link" href="{% url 'chat_index' %}">使用する</a>
+                    <div class="text-white"><i class="fas fa-angle-right"></i></div>
+                </div>
+            </div>
+        </div>
+        {% if SAAS_FEATURES_ENABLED and current_group_owner.username == 'admin' %}
+        <div class="col-lg-6 col-xl-4 mb-4">
+            <div class="card bg-info text-white h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="me-3">
+                            <div class="text-white-100 small">ユーザー数</div>
+                            <div class="text-lg fw-bold">{{ user_count|intcomma }}</div>
+                        </div>
+                        <i class="feather-xl text-white-50" data-feather="users"></i>
+                    </div>
+                </div>
+                <div class="card-footer d-flex align-items-center justify-content-between small">
+                    <a class="text-white stretched-link" href="/admin/auth/user/">管理</a>
+                    <div class="text-white"><i class="fas fa-angle-right"></i></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6 col-xl-4 mb-4">
+            <div class="card bg-secondary text-white h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="me-3">
+                            <div class="text-white-100 small">課金ユーザー</div>
+                            <div class="text-lg fw-bold">{{ charge_user_count|intcomma }}</div>
+                        </div>
+                        <i class="feather-xl text-white-50" data-feather="dollar-sign"></i>
+                    </div>
+                </div>
+                <div class="card-footer d-flex align-items-center justify-content-between small">
+                    <a class="text-white stretched-link" href="{% url 'admin_user_list' %}">管理</a>
+                    <div class="text-white"><i class="fas fa-angle-right"></i></div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,102 @@
+{% extends 'core/layout.html' %}
+{% load static %}
+{% load util_tags %}
+{% block title %}プロンプト{% endblock %}
+{% block headertitleicon %}zap{% endblock %}
+{% block headertitle %}プロンプト{% endblock %}
+{% block content %}
+<div class="container-fluid px-4">
+    <nav class="nav nav-borders">
+        <a class="nav-link ms-0" href="{% url 'prompt_update' prompt.identifier %}">基本設定</a>
+        <a class="nav-link" href="{% url 'prompt_knowledge_store' prompt.identifier %}">ナレッジストア</a>
+        <a class="nav-link active" href="{% url 'prompt_examples' prompt.identifier %}">サンプル文例</a>
+        <a class="nav-link" href="{% url 'prompt_output_parser' prompt.identifier %}">出力制御</a>
+        <a class="nav-link" href="{% url 'prompt_tools' prompt.identifier %}">ツール</a>
+        <a class="nav-link" href="{% url 'prompt_how_to_use' prompt.identifier %}">使ってみる</a>
+        {% if prompt.use_ai_app or prompt.use_chat %}
+        <a class="nav-link" href="{% url 'prompt_design' prompt.identifier %}">デザイン</a>
+        {% endif %}
+    </nav>
+    <hr class="mt-0 mb-4" />
+    <form method="POST">
+        {% csrf_token %}
+        <div class="row gx-4">
+            <div class="col-lg-9">
+                <div class="card mb-4">
+                    <div class="card-header">サンプル文例の使用</div>
+                    <div class="card-body">
+                        {% for field in form %}
+                        <div class="mb-3">
+                            <label class="small mb-1" for="{{ field.id_for_label }}">{{ field.label }} <span class="text-muted">{{ field.help_text }}</span></label>
+                            {{ field }} {{ field.errors }}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="card mb-4">
+                    <div class="card-header">サンプル文例</div>
+                    <div class="card-body">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>サンプル質問</th>
+                                    <th>サンプル回答</th>
+                                    <th>有効</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            {% for prompt_example in object_list %}
+                                <tr>
+                                    <td>
+                                        <a href="{% url 'update_prompt_example' prompt.identifier prompt_example.identifier %}">{{ prompt_example.question_popup_title }}</a>
+                                        <i class="feather-sm text-primary" data-feather="info" data-bs-container="body" data-bs-toggle="popover" data-bs-placement="right" data-bs-content="{{ prompt_example.question_popup_content }}" title="サンプル質問"></i>
+                                    </td>
+                                    <td>
+                                        {{ prompt_example.answer_popup_title }}
+                                        <i class="feather-sm text-primary" data-feather="info" data-bs-container="body" data-bs-toggle="popover" data-bs-placement="right" data-bs-content="{{ prompt_example.answer_popup_content }}" title="サンプル回答"></i>
+                                    </td>
+                                    <td>{{ prompt_example.enabled|badge }}</td>
+                                    <td>
+                                        <a href="javascript:void(0)" onclick="deleteExample('{{ prompt_example.identifier }}')" class="text-dark" title="削除"><i data-feather="trash-2"></i></a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-3">
+                <div class="card card-header-actions">
+                    <div class="card-header">操作</div>
+                    <div class="card-body">
+                        <div class="d-grid mb-3">
+                            <button class="fw-500 btn btn-primary">保存</button>
+                        </div>
+                        <div class="d-grid mb-3">
+                            <a class="fw-500 btn btn-success" href="{% url 'create_prompt_example' prompt.identifier %}">サンプル文例を追加する</a>
+                        </div>
+                        {% include 'console/_prompt_operation.html' %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% include 'console/_preview.html' %}
+<script>
+    const deleteExample = (exampleIdentifier) => {
+        if (confirm('サンプル文例を削除します。宜しいですか？')) {
+            const promptIdentifier = '{{ prompt.identifier }}';
+            window.location.href=`/prompt/${promptIdentifier}/example/${exampleIdentifier}/delete`;
+        }
+    }
+</script>
+{% endblock %}
+{% block headerright %}
+<a class="btn btn-sm btn-light text-primary" href="{% url 'prompt_index' %}">
+    <i class="me-1" data-feather="arrow-left"></i>
+    プロンプト一覧に戻る
+</a>
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends 'core/layout.html' %}
+{% load static %}
+{% load humanize %}
+{% load util_tags %}
+{% block title %}ナレッジストア{% endblock %}
+{% block headertitleicon %}book{% endblock %}
+{% block headertitle %}ナレッジストア{% endblock %}
+{% block content %}
+<div class="container-xl px-4">
+    <div class="card mb-4">
+        <div class="card-header">ナレッジストア</div>
+        <div class="card-body">
+            <table id="datatablesSimple">
+                <thead>
+                    <tr>
+                        <th>ナレッジストア名</th>
+                        <th>登録文書数</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tfoot>
+                    <tr>
+                        <th>ナレッジストア名</th>
+                        <th>登録文書数</th>
+                        <th>操作</th>
+                    </tr>
+                </tfoot>
+                <tbody>
+                {% for knowledge_store in object_list %}
+                    <tr>
+                        <td><a href="{% url 'knowledge_store_update' knowledge_store.identifier %}">{{ knowledge_store.name }}</a></td>
+                        <td>{{ knowledge_store.document_count|intcomma }}</td>
+                        <td>
+                            <a href="javascript:void(0)" onclick="deleteStore('{{ knowledge_store.identifier }}')" class="text-dark" title="削除"><i data-feather="trash-2"></i></a>
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<script>
+const deleteStore = (storeIdentifier) => {
+    if (confirm('ナレッジストアを削除します。宜しいですか？')) {
+        window.location.href=`/knowledge_store/${storeIdentifier}/delete`;
+    }
+}
+</script>
+{% endblock %}
+{% block headerright %}
+<a class="btn btn-sm btn-light text-primary" href="{% url 'knowledge_store_create' %}">
+    <i class="me-1" data-feather="plus"></i>
+    ナレッジストアを追加
+</a>
+{% endblock %}

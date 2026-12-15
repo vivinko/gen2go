@@ -1,0 +1,4 @@
+{% load i18n %}
+{% autoescape off %}
+{% blocktrans %}アカウントが既に存在しています{% endblocktrans %}
+{% endautoescape %}

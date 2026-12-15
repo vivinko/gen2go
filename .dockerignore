@@ -1,0 +1,37 @@
+# 各サービスのDockerfileはリポジトリルートをビルドコンテキストとして使う。
+# ビルドコンテキストに含める必要のないファイルをここで除外する。
+
+.git/
+.gitignore
+.dockerignore
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+venv/
+.venv/
+*.venv/
+
+# Node / JS
+node_modules/
+dist/
+*.log
+
+# Env / Secrets（イメージに焼き込まないよう明示的に除外）
+.env
+.env.*
+*.pem
+*.ppk
+*credentials*
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# トップレベルの調査・計画ドキュメント（アプリの実行に不要）。
+# platform/README.md はpyproject.tomlのreadme参照でビルド時に必要なため除外しない。
+docs/
+/*.md

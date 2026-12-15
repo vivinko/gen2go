@@ -1,0 +1,63 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="ja">
+    <head>
+        <meta charset="utf-8" />
+        <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+        <title>{{ APP_NAME }} - {% block title %}{% endblock %}</title>
+        <link href="https://cdn.jsdelivr.net/npm/simple-datatables@7.1.2/dist/style.min.css" rel="stylesheet" />
+        {% include 'core/_head_assets.html' %}
+        {{ form.media }}
+        {% block head %}{% endblock %}
+    </head>
+    {# サイドナビゲーションのない、別タブで開く参照用ページのレイアウト #}
+    <body class="sb-nav-fixed app-no-sidenav">
+        <nav class="sb-topnav navbar navbar-expand navbar-light bg-white app-topnav">
+            <a class="navbar-brand ps-3" href="{% url 'index' %}">{{ APP_NAME }}</a>
+            <ul class="navbar-nav align-items-center ms-auto me-3 me-lg-4">
+                {% include 'core/_topnav_docs.html' %}
+            </ul>
+        </nav>
+        <div id="layoutSidenav">
+            <div id="layoutSidenav_content">
+                <main>
+                    <header class="app-page-header mb-4">
+                        <div class="container-xxl px-4">
+                            <div class="row align-items-center justify-content-between py-3 gy-2">
+                                <div class="col-auto">
+                                    <h1 class="app-page-title"><i data-feather="{% block headertitleicon %}{% endblock %}"></i>{% block headertitle %}{% endblock %}</h1>
+                                </div>
+                                <div class="col-12 col-xl-auto">
+                                    {% block headerright %}{% endblock %}
+                                </div>
+                            </div>
+                        </div>
+                    </header>
+                    {% if messages %}
+                    <div class="container-xxl px-4">
+                        {% for message in messages %}
+                            <div class="alert {% if message.tags %}alert-{{ message.tags }}{% endif %} alert-dismissible fade show" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    {% block content %}{% endblock %}
+                </main>
+                <footer class="app-footer py-4 mt-auto">
+                    <div class="container-xl px-4">
+                        {% include 'core/_footer_links.html' %}
+                    </div>
+                </footer>
+            </div>
+        </div>
+        {% include 'core/_foot_scripts.html' %}
+        <script src="https://cdn.jsdelivr.net/npm/simple-datatables@7.1.2/dist/umd/simple-datatables.min.js" crossorigin="anonymous"></script>
+        {% if SUPPORT_CHAT_PROMPT_IDENTIFIER %}
+        {% include 'core/_support_chat.html' %}
+        {% endif %}
+    </body>
+</html>

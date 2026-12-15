@@ -1,0 +1,85 @@
+{% extends 'core/layout.html' %}
+{% load static %}
+{% block title %}ユーザー一覧{% endblock %}
+{% block headertitleicon %}users{% endblock %}
+{% block headertitle %}ユーザー一覧{% endblock %}
+{% block content %}
+<div class="container-xl px-4">
+    <div class="card mb-4">
+        <div class="card-header">ユーザー一覧（新しい登録順）</div>
+        <div class="card-body">
+            <form method="get" class="row g-2 align-items-center mb-3">
+                <div class="col-auto">
+                    <label for="plan" class="col-form-label">請求プランで絞り込み</label>
+                </div>
+                <div class="col-auto">
+                    <select id="plan" name="plan" class="form-select form-select-sm">
+                        <option value="" {% if selected_plan == '' %}selected{% endif %}>すべて</option>
+                        {% for value, label in plan_choices %}
+                        <option value="{{ value }}" {% if selected_plan == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-auto">
+                    <button type="submit" class="btn btn-sm btn-primary">適用</button>
+                </div>
+            </form>
+            <table id="datatablesSimple">
+                <thead>
+                    <tr>
+                        <th>ユーザー名</th>
+                        <th>グループ名</th>
+                        <th>リセラー</th>
+                        <th>登録日時</th>
+                        <th>有効</th>
+                        <th>請求プラン</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for u in rows %}
+                    <tr>
+                        <td>
+                            <a href="/admin/auth/user/{{ u.user_id }}/change/" target="_blank">{{ u.username }} ({{ u.email }})</a>
+                        </td>
+                        <td>
+                            {% if u.group_id %}
+                                <a href="{% url 'admin_group_edit' u.group_id %}" class="fw-semibold">{{ u.group_name }}</a>
+                                <div class="mt-1">
+                                    <a href="{% url 'admin_group_usage' u.group_id %}" target="_blank" class="btn btn-outline-secondary btn-sm">利用状況</a>
+                                </div>
+                            {% elif u.member_group_name %}
+                                {{ u.member_group_name }}
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if u.reseller_id %}
+                                {{ u.reseller_name }}
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                        <td>{{ u.date_joined }}</td>
+                        <td>{% if u.is_active %}はい{% else %}いいえ{% endif %}</td>
+                        <td>
+                            {% if u.group_profile_id %}
+                                <a href="/admin/console/groupprofile/{{ u.group_profile_id }}/change/" target="_blank">{{ u.charge_plan_label }}</a>
+                            {% else %}
+                                —
+                            {% endif %}
+                            <div class="mt-1">
+                                {{ u.monthly_consumption_credits }}{% if u.monthly_consumption_updated_at %} ({{ u.monthly_consumption_updated_at }}){% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="mb-4">
+        <a class="btn btn-sm btn-light" href="{% url 'index' %}">ホームに戻る</a>
+    </div>
+ </div>
+{% endblock %}

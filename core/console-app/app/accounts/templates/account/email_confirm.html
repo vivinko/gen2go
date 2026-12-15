@@ -1,0 +1,43 @@
+{% extends 'account/base.html' %}
+{% load account %}
+{% load allauth %}
+{% block title %}メールアドレスを確認{% endblock %}
+{% block content %}
+<div class="p-5 text-center">
+    <div class="h3 fw-light mb-3">メールアドレスを確認</div>
+</div>
+<hr class="my-0" />
+<div class="p-5">
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert {% if message.tags %}alert-{{ message.tags }}{% endif %}" role="alert">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+    {% for field in form %}
+        {% if field.errors %}
+            <div class="alert alert-danger" role="alert">{{ field.errors }}</div>
+        {% endif %}
+    {% endfor %}
+    {% if confirmation %}
+        {% user_display confirmation.email_address.user as user_display %}
+        {% if can_confirm %}
+            <p><a href="mailto:{{ email }}">{{ email }}</a> がユーザ {{ user_display }} のメールアドレスであることを確認してください。</p>
+            {% url 'account_confirm_email' confirmation.key as action_url %}
+            <form method="POST" action="{{ action_url }}" class="text-center">
+                {% csrf_token %}
+                <input type="submit" class="btn btn-primary btn-lg btn-user btn-block" value="確認する" />
+            </form>
+        {% else %}
+            <p>別のアカウントで確認済みのため、{{ email }} を確認できません。</p>
+        {% endif %}
+    {% else %}
+        <p>このメールアドレス確認リンクは、有効期限が切れているか無効です。</p>
+    {% endif %}
+</div>
+<hr class="my-0" />
+<div class="px-5 py-4">
+    <div class="small text-center">
+        <a href="{% url 'account_login' %}">メールアドレスでログイン</a>
+    </div>
+</div>
+{% endblock %}

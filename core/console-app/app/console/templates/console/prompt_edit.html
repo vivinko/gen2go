@@ -1,0 +1,60 @@
+{% extends 'core/layout.html' %}
+{% load static %}
+{% load util_tags %}
+{% block title %}プロンプト{% endblock %}
+{% block headertitleicon %}zap{% endblock %}
+{% block headertitle %}プロンプト{% endblock %}
+{% block content %}
+<div class="container-fluid px-4">
+    {% if prompt %}
+    <nav class="nav nav-borders">
+        <a class="nav-link active ms-0" href="{% url 'prompt_update' prompt.identifier %}">基本設定</a>
+        <a class="nav-link" href="{% url 'prompt_knowledge_store' prompt.identifier %}">ナレッジストア</a>
+        <a class="nav-link" href="{% url 'prompt_examples' prompt.identifier %}">サンプル文例</a>
+        <a class="nav-link" href="{% url 'prompt_output_parser' prompt.identifier %}">出力制御</a>
+        <a class="nav-link" href="{% url 'prompt_tools' prompt.identifier %}">ツール</a>
+        <a class="nav-link" href="{% url 'prompt_how_to_use' prompt.identifier %}">使ってみる</a>
+        {% if prompt.use_ai_app or prompt.use_chat %}
+        <a class="nav-link" href="{% url 'prompt_design' prompt.identifier %}">デザイン</a>
+        {% endif %}
+    </nav>
+    <hr class="mt-0 mb-4" />
+    {% endif %}
+    <form method="POST">
+        {% csrf_token %}
+        <div class="row gx-4">
+            <div class="col-lg-9">
+                <div class="card mb-4">
+                    <div class="card-header">プロンプト</div>
+                    <div class="card-body">
+                    {% for field in form %}
+                    <div class="mb-3">
+                        <label class="small mb-1" for="{{ field.id_for_label }}">{{ field.label }} <span class="text-muted">{{ field.help_text }}</span></label>
+                        {{ field }} {{ field.errors }}
+                    </div>
+                    {% endfor %}
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-3">
+                <div class="card card-header-actions">
+                    <div class="card-header">操作</div>
+                    <div class="card-body">
+                        <div class="d-grid mb-3">
+                            <button class="fw-500 btn btn-primary">保存</button>
+                        </div>
+                        {% include 'console/_prompt_operation.html' %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% include 'console/_preview.html' %}
+{% endblock %}
+{% block headerright %}
+<a class="btn btn-sm btn-light text-primary" href="{% url 'prompt_index' %}">
+    <i class="me-1" data-feather="arrow-left"></i>
+    プロンプト一覧に戻る
+</a>
+{% endblock %}

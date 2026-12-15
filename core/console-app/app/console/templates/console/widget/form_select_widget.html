@@ -1,0 +1,7 @@
+<label class="small mb-1" for="{{ for }}">{{ label }}</label>
+<select class="form-select" name="{{ widget.name }}"{% for name, value in widget.attrs.items %}{% if name != 'value' and value is not False %} {{ name }}{% if value is not True %}="{{ value|stringformat:'s' }}"{% endif %}{% endif %}{% endfor %}>
+    <option value="">---</option>
+    {% for choice in choices %}
+    <option value="{{ choice.0 }}" {% if widget.value == choice.0 %}selected="selected"{% endif %}>{{ choice.1 }}</option>
+    {% endfor %}
+</select>

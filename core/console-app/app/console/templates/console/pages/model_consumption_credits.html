@@ -1,0 +1,83 @@
+{% extends 'console/pages/layout.html' %}
+{% load static %}
+{% load humanize %}
+{% block title %}モデルごとの消費クレジット{% endblock %}
+{% block headertitleicon %}dollar-sign{% endblock %}
+{% block headertitle %}モデルごとの消費クレジット{% endblock %}
+{% block content %}
+<div class="container-xxl px-4">
+    <div class="card rounded-lg overflow-hidden mb-5">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table mb-0">
+                    <thead>
+                        <tr class="bg-dark text-white">
+                            {% if is_superuser %}
+                            <th class="py-3" scope="col">順序</th>
+                            {% endif %}
+                            <th class="py-3" scope="col">
+                                モデル
+                                <i class="feather-sm text-white" data-feather="info" data-bs-toggle="tooltip" data-bs-placement="right" title="★の付いているモデルはトライアルプランで使用可能です。"></i>
+                            </th>
+                            <th class="py-3" scope="col">ベンダー</th>
+                            <th class="py-3" scope="col">モデルタイプ</th>
+                            <th class="py-3" scope="col">正式なモデル名</th>
+                            <th class="py-3" scope="col">
+                                消費クレジット
+                                <i class="feather-sm text-white" data-feather="info" data-bs-toggle="tooltip" data-bs-placement="right" title="ナレッジストアを使用した場合等は2倍のクレジットを消費します。"></i>
+                            </th>
+                            {% if is_superuser %}
+                            <th class="py-3" scope="col">価格比率</th>
+                            <th class="py-3" scope="col">入力単価</th>
+                            <th class="py-3" scope="col">出力単価</th>
+                            {% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for model in llms %}
+                        <tr>
+                            {% if is_superuser %}
+                            <td class="p-3" scope="row">
+                                {{ model.sort_order }}
+                                <a href="/admin/console/aimodel/{{ model.pk }}/change/" target="_blank" class="text-decoration-none">
+                                    <i class="feather-sm text-primary" data-feather="edit"></i>
+                                </a>
+
+                            </td>
+                            {% endif %}
+                            <th class="p-3" scope="row">
+                                {% if not model.enabled %}
+                                <i class="feather-sm text-danger" data-feather="x-circle" data-bs-toggle="tooltip" data-bs-placement="right" title="このモデルは無効化されています。"></i>
+                                {% endif %}
+                                {{ model.name }}
+                                {% if model.memo %}
+                                <i class="feather-sm" data-feather="info" data-bs-toggle="tooltip" data-bs-placement="right" title="{{ model.memo }}"></i>
+                                {% endif %}
+                                {% if is_superuser and model.model_card_url %}
+                                <a href="{{ model.model_card_url }}" target="_blank" class="text-decoration-none">
+                                    <i class="feather-sm text-secondary" data-feather="external-link"></i>
+                                </a>
+                                {% endif %}
+                            </th>
+                            <td class="p-3">{{ model.ai_model_class }}</td>
+                            <td class="p-3">{{ model.ai_model_type }}</td>
+                            <td class="p-3"><code>{{ model.ai_model_name }}</code></td>
+                            <td class="p-3" style="text-align: right;">{{ model.consumption_credits }}</td>
+                            {% if is_superuser %}
+                            <td class="p-3" style="text-align: right;">{{ model.price_ratio|floatformat:1 }}</td>
+                            <td class="p-3" style="text-align: right;">{{ model.input_token_price }}</td>
+                            <td class="p-3" style="text-align: right;">{{ model.output_token_price }}</td>
+                            {% endif %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <ul class="text-sm">
+        <li>入力トークンが10,000トークンまでの消費クレジット数です。超過する場合は、入力トークン数を10,000で除算（小数点以下切り上げ）した倍率となります。</li>
+        <li>モデルごとのツールチップで表示されるテキストは、モデルを提供する各社の紹介文です。最新情報とは限りませんので、ご了承ください。</li>
+    </ul>
+</div>
+{% endblock %}

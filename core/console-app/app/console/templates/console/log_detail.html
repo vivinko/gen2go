@@ -1,0 +1,156 @@
+{% extends 'core/layout.html' %}
+{% load static %}
+{% load humanize %}
+{% load util_tags %}
+{% load console_tags %}
+{% block title %}生成ログ{% endblock %}
+{% block headertitleicon %}archive{% endblock %}
+{% block headertitle %}生成ログ{% endblock %}
+{% block content %}
+<div class="container-xl px-4">
+    <div class="card mb-4">
+        <div class="card-header">生成ログ</div>
+        <div class="card-body">
+            <table class="table table-striped">
+                <tbody>
+                    <tr>
+                        <th>プロンプト</th>
+                        <td><a href="{% url 'prompt_update' log.prompt_identifier %}">{{ log.prompt_identifier|get_name:prompt_names }}</a></td>
+                    </tr>
+                    <tr>
+                        <th>生成日時</th>
+                        <td>{{ log.generated_at|to_jst }}</td>
+                    </tr>
+                    {% if generated_user %}
+                    <tr>
+                        <th>生成ユーザ</th>
+                        <td>{{ generated_user.last_name }} {{ generated_user.first_name }}</td>
+                    </tr>
+                    {% endif %}
+                    <tr>
+                        <th>システムプロンプト</th>
+                        <td><textarea class="form-control" rows="10" readonly="readonly">{{ log.system_message|get_value }}</textarea></td>
+                    </tr>
+                    <tr>
+                        <th>ユーザプロンプト</th>
+                        <td><textarea class="form-control" rows="10" readonly="readonly">{{ log.human_message|get_value }}</textarea></td>
+                    </tr>
+                    <tr>
+                        <th>生成文</th>
+                        <td><textarea class="form-control" rows="15" readonly="readonly">{{ log.ai_message|get_value }}</textarea></td>
+                    </tr>
+                    <tr>
+                        <th>ステータス</th>
+                        <td>{{ log.status|badge }}</td>
+                    </tr>
+                    <tr>
+                        <th>生成時間</th>
+                        <td>
+                            {{ log.generation_time }}秒
+                            {% if request.user.is_superuser %}
+                            {% if log.total_generation_time %}（{{log.total_generation_time}}秒）{% endif %}
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>使用モデル</th>
+                        <td>{{ log.use_model_id|get_name:ai_model_names }}</td>
+                    </tr>
+                    <tr>
+                        <th>ナレッジストア</th>
+                        <td>{{ log.knowledge_store_identifier|get_name:knowledge_store_names }}</td>
+                    </tr>
+                    <tr>
+                        <th>サンプル文例の使用</th>
+                        <td>{% if log.use_examples %}<i class="fas fa-check text-green"></i>{% else %}<i class="fas fa-xmark text-red"></i>{% endif %}</td>
+                    </tr>
+                    <tr>
+                        <th>ツールの使用</th>
+                        <td>{% if log.use_tool %}<i class="fas fa-check text-green"></i>{% else %}<i class="fas fa-xmark text-red"></i>{% endif %}</td>
+                    </tr>
+                    <tr>
+                        <th>Deep Researchの使用</th>
+                        <td>{% if log.use_deep_research %}<i class="fas fa-check text-green"></i>{% else %}<i class="fas fa-xmark text-red"></i>{% endif %}</td>
+                    </tr>
+                    <tr>
+                        <th>画像生成の使用</th>
+                        <td>{% if log.use_image_model %}<i class="fas fa-check text-green"></i>{% else %}<i class="fas fa-xmark text-red"></i>{% endif %}</td>
+                    </tr>
+                    <tr>
+                        <th>APIキーモード</th>
+                        <td>{% if log.model_api_key_mode == 'SELF_KEY' %}セルフキー{% else %}{{ APP_NAME }}{% endif %}</td>
+                    </tr>
+                    {% if log.custom_model_name %}
+                    <tr>
+                        <th>カスタムモデル名</th>
+                        <td>{{ log.custom_model_name }}</td>
+                    </tr>
+                    {% endif %}
+                    <tr>
+                        <th>消費クレジット</th>
+                        <td>{{ consumption_credits|intcomma }}</td>
+                    </tr>
+                    {% if request.user.is_superuser %}
+                    <tr>
+                        <th>入力トークン</th>
+                        <td>{{ log.input_tokens|intcomma }}</td>
+                    </tr>
+                    <tr>
+                        <th>出力トークン</th>
+                        <td>{{ log.output_tokens|intcomma }}</td>
+                    </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% if log.context %}
+    <div class="card mb-4">
+        <div class="card-header">使用したナレッジストアの情報</div>
+        <div class="card-body">
+            <table class="table table-striped">
+                <tbody>
+                {% for doc in log.context %}
+                    <tr>
+                        <th>{{ forloop.counter }}</th>
+                        <td>
+                            <div>{{ doc|get_source }}</div>
+                            {{ doc|get_log_item:'page_content' }}
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+    {% if log.tool_requests %}
+    <div class="card mb-4">
+        <div class="card-header">使用したツールの情報</div>
+        <div class="card-body">
+        {% for tool_log in tool_logs %}
+            <div class="card card-collapsable mb-3">
+                <a href="#tool-{{ forloop.counter }}" class="card-header" data-bs-toggle="collapse" role="button" aria-expanded="true" aria-controls="tool-{{ forloop.counter }}">
+                    {{ tool_log.title }}
+                    <div class="card-collapsable-arrow">
+                        <i class="fas fa-chevron-down"></i>
+                    </div>
+                </a>
+                <div class="collapse hide" id="tool-{{ forloop.counter }}">
+                    <div class="card-body">
+                        {{ tool_log.content|linebreaks }}
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+{% block headerright %}
+<a class="btn btn-sm btn-light text-primary" href="{% url 'log_index' %}">
+    <i class="me-1" data-feather="arrow-left"></i>
+    ログ一覧に戻る
+</a>
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends 'core/layout.html' %}
+{% load humanize %}
+{% block title %}使用量 - {{ group_name }}{% endblock %}
+{% block headertitleicon %}bar-chart{% endblock %}
+{% block headertitle %}使用量 - {{ group_name }}（{{ charge_plan_label }}）{% endblock %}
+{% block headerright %}
+<a class="btn btn-sm btn-light text-primary" href="{% url 'admin_user_list' %}">
+    <i class="me-1" data-feather="arrow-left"></i>
+    ユーザー一覧に戻る
+</a>
+{% endblock %}
+{% block content %}
+<div class="container-xl px-4">
+    {% include 'saas/_admin_group_usage_tabs.html' with current='monthly' group_id=group_id %}
+
+    <div class="d-flex justify-content-between align-items-sm-center flex-column flex-sm-row mb-4">
+        <div class="me-4 mb-3 mb-sm-0">
+            <h1 class="mb-0">使用量</h1>
+            <div class="small text-muted">直近 12 か月分の月次消費クレジット</div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-6 col-xl-6 mb-4">
+            <div class="card bg-orange text-white h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="me-3">
+                            <div class="text-white-75 small">直近1年の消費クレジット</div>
+                            <div class="text-lg fw-bold">{{ total_consumption_credits|intcomma }}</div>
+                        </div>
+                        <i class="feather-xl text-white-50" data-feather="battery-charging"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header">月毎の消費クレジット</div>
+        <div class="card-body">
+            <table id="datatablesSimple">
+                <thead>
+                    <tr>
+                        <th>月</th>
+                        <th>使用回数</th>
+                        <th>消費クレジット</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for monthly_usage in monthly_usages %}
+                    <tr>
+                        <td>{{ monthly_usage.label }}</td>
+                        <td>{{ monthly_usage.count|intcomma }}</td>
+                        <td>{{ monthly_usage.consumption_credits|intcomma }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

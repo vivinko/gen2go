@@ -1,0 +1,20 @@
+{% extends 'account/base.html' %}
+{% load socialaccount %}
+{% block title %}メールアドレスを確認{% endblock %}
+{% block content %}
+<!-- Social forgot password form-->
+<div class="p-5 text-center">
+    <div class="h3 fw-light mb-0">メールアドレスを確認</div></div>
+<hr class="my-0" />
+<div class="p-5">
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert {% if message.tags %}alert-{{ message.tags }}{% endif %}" role="alert">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+    <div class="text-left small mb-0">
+        <p>確認のためのEメールを送信しました。記載されているリンクに従って登録手続きを完了してください。</p>
+        <p>メインの受信トレイに確認メールが表示されない場合は、迷惑メールフォルダを確認してください。<!-- 数分以内に確認メールが届かない場合は、こちらまでご連絡ください。 --></p>
+    </div>
+</div>
+{% endblock %}

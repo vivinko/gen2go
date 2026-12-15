@@ -1,0 +1,10 @@
+{% extends "account/email/base_message.txt" %}
+{% load account %}
+{% load i18n %}
+
+{% block content %}{% autoescape off %}{% user_display user as user_display %}ユーザー {{ user_display }} がアカウント登録のために、
+あなたのメールアドレスを指定したため、このメールを受信しています。
+
+これが正しいことを確認するには、下記のリンクをクリックしてください。
+
+{{ activate_url }}{% endautoescape %}{% endblock content %}

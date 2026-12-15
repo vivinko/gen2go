@@ -1,0 +1,27 @@
+{% with default_icon=default_icon|default:'zap' %}
+{% with icon=item.app_icon|default:default_icon %}
+{% with icon_color=item.app_icon_color|default:'#4b5563' %}
+{% with bg_color=item.app_bg_color|default:'#f8fafc' %}
+<div class="col-lg-6 col-xl-4 mb-4">
+    <div class="card text-black h-100 shadow-sm" style="background-color: {{ bg_color }};">
+        <div class="card-body">
+            <div class="d-flex align-items-start">
+                <div class="me-3 flex-grow-1">
+                    <div class="fw-bold text-dark mb-1">{{ item.name }}</div>
+                    <div class="text-body small lh-sm" style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;">{{ item.description|default:'' }}</div>
+                </div>
+                <div class="flex-shrink-0 d-flex align-items-center justify-content-center" style="width:48px;height:48px;">
+                    <i class="feather-xl" data-feather="{{ icon }}" style="color: {{ icon_color }};"></i>
+                </div>
+            </div>
+        </div>
+        <div class="card-footer d-flex align-items-center justify-content-between small">
+            <a class="stretched-link text-dark" href="{{ launch_url }}">起動する</a>
+            <div class="text-dark"><i class="fas fa-angle-right"></i></div>
+        </div>
+    </div>
+</div>
+{% endwith %}
+{% endwith %}
+{% endwith %}
+{% endwith %}

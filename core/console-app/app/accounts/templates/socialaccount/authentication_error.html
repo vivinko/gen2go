@@ -1,0 +1,17 @@
+{% extends 'account/base.html' %}
+{% load allauth %}
+{% block title %}ログイン失敗{% endblock %}
+{% block content %}
+<div class="p-5 text-center"><div class="h3 fw-light mb-0">ログイン失敗</div></div>
+<hr class="my-0" />
+<div class="p-5">
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert {% if message.tags %}alert-{{ message.tags }}{% endif %}" role="alert">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+    <div class="text-left small mb-4">
+        既存の外部アカウントを使ったログインは失敗しました。 やり直す場合は<a href="{% url 'account_login' %}">ログインページ</a>にお進みください。
+    </div>
+</div>
+{% endblock %}

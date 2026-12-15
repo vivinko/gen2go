@@ -1,0 +1,382 @@
+/*
+ * Gen2Go console styles, layered on top of SB Admin (MIT, vendor/sb-admin/styles.css,
+ * which bundles Bootstrap 5).
+ *
+ * Contents:
+ *   1. Base and layout (top navigation, side navigation, page header, footer)
+ *   2. Utility classes the templates use that Bootstrap does not provide
+ *   3. Components (icon circle, tabs, card headers with actions, collapsible cards, ...)
+ *   4. Authentication pages
+ *   5. Third-party widgets (simple-datatables, Litepicker)
+ */
+
+:root {
+    --app-body-bg: #f4f6fa;
+    --app-border: #e3e7ee;
+    --app-gray-500: #8a94a3;
+    --app-gray-600: #6b7480;
+    --app-gray-700: #4b525c;
+    --app-gray-900: #1f252d;
+    --app-primary-soft: #e1ebfd;
+}
+
+/* ---------- 1. Base and layout ---------- */
+
+body {
+    background-color: var(--app-body-bg);
+}
+
+/* Links: no underline until hovered (Bootstrap 5 underlines all links) */
+a {
+    text-decoration: none;
+}
+
+a:hover {
+    text-decoration: underline;
+}
+
+.btn:hover,
+.nav-link:hover,
+.dropdown-item:hover,
+.navbar-brand:hover,
+a.card:hover,
+.card-footer a:hover,
+a.text-decoration-none:hover {
+    text-decoration: none;
+}
+
+/* Feather icons: size them with the text by default */
+.feather {
+    width: 1rem;
+    height: 1rem;
+    vertical-align: -0.125em;
+}
+
+.app-topnav {
+    border-bottom: 1px solid var(--app-border);
+}
+
+.app-topnav .navbar-brand {
+    font-weight: 600;
+    font-size: 1.05rem;
+}
+
+.app-topnav .nav-link {
+    color: var(--app-gray-600);
+}
+
+.app-avatar {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.app-dropdown {
+    min-width: 16rem;
+    border: 0;
+    box-shadow: 0 0.5rem 1.5rem rgba(31, 37, 45, 0.15);
+}
+
+.app-dropdown-user-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+}
+
+.app-dropdown-user-header .app-avatar {
+    width: 2.5rem;
+    height: 2.5rem;
+}
+
+.app-dropdown-user-name {
+    font-weight: 600;
+    color: var(--app-gray-900);
+}
+
+.app-dropdown-user-email {
+    font-size: 0.8rem;
+    color: var(--app-gray-600);
+}
+
+.app-dropdown .dropdown-item .feather {
+    margin-right: 0.5rem;
+    color: var(--app-gray-500);
+}
+
+/* Side navigation (light) */
+.sb-sidenav-light {
+    background-color: #fff;
+    border-right: 1px solid var(--app-border);
+}
+
+.sb-sidenav-light .sb-sidenav-menu .nav-link.active {
+    color: var(--bs-primary);
+    font-weight: 500;
+}
+
+.sb-sidenav-light .sb-sidenav-menu .nav-link.active .sb-nav-link-icon {
+    color: var(--bs-primary);
+}
+
+.sb-sidenav-light .sb-sidenav-footer {
+    background-color: #f8f9fb;
+    border-top: 1px solid var(--app-border);
+    font-size: 0.85rem;
+    word-break: break-all;
+}
+
+/* Layout without a side navigation (console/pages/layout.html) */
+.app-no-sidenav #layoutSidenav #layoutSidenav_content {
+    margin-left: 0;
+    padding-left: 0;
+}
+
+/* Page header */
+.app-page-header {
+    background-color: #fff;
+    border-bottom: 1px solid var(--app-border);
+}
+
+.app-page-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 500;
+    color: var(--app-gray-900);
+}
+
+.app-page-title .feather {
+    color: var(--app-gray-500);
+}
+
+/* Footer */
+.app-footer {
+    font-size: 0.875rem;
+    color: var(--app-gray-600);
+}
+
+.app-footer a {
+    color: inherit;
+}
+
+/* Cards: a little lighter than plain Bootstrap */
+.card {
+    border-color: var(--app-border);
+    box-shadow: 0 0.125rem 0.375rem rgba(31, 37, 45, 0.05);
+}
+
+.card-header {
+    background-color: #fff;
+    border-bottom-color: var(--app-border);
+    font-weight: 500;
+}
+
+/* ---------- 2. Utility classes ---------- */
+
+.fw-500 { font-weight: 500 !important; }
+.text-sm { font-size: 0.875rem !important; }
+.text-lg { font-size: 1.25rem !important; }
+.text-gray-500 { color: var(--app-gray-500) !important; }
+.text-gray-600 { color: var(--app-gray-600) !important; }
+.text-gray-700 { color: var(--app-gray-700) !important; }
+.text-gray-900 { color: var(--app-gray-900) !important; }
+.text-white-75 { color: rgba(255, 255, 255, 0.75) !important; }
+.text-red { color: var(--bs-red) !important; }
+.text-green { color: var(--bs-green) !important; }
+.bg-blue { background-color: var(--bs-blue) !important; }
+.bg-green { background-color: var(--bs-green) !important; }
+.bg-orange { background-color: var(--bs-orange) !important; }
+.bg-gray-100 { background-color: #f1f4f8 !important; }
+.bg-primary-soft { background-color: var(--app-primary-soft) !important; }
+.o-hidden { overflow: hidden !important; }
+.pointer { cursor: pointer !important; }
+.my-10 { margin-top: 6rem !important; margin-bottom: 6rem !important; }
+.feather-sm { width: 0.875rem !important; height: 0.875rem !important; }
+.feather-xl { width: 2.5rem !important; height: 2.5rem !important; }
+
+/* ---------- 3. Components ---------- */
+
+/* Round icon background (used in dropdowns and cards) */
+.icon-stack {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+}
+
+.icon-stack .feather {
+    width: 1rem;
+    height: 1rem;
+    vertical-align: 0;
+}
+
+/* Icon-only button */
+.btn-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+}
+
+.btn-transparent-dark {
+    color: var(--app-gray-600);
+    background-color: transparent;
+    border-color: transparent;
+}
+
+.btn-transparent-dark:hover,
+.btn-transparent-dark:focus {
+    color: var(--app-gray-900);
+    background-color: rgba(31, 37, 45, 0.06);
+}
+
+/* Tabs drawn as an underline (nav.nav-borders) */
+.nav-borders {
+    border-bottom: 1px solid var(--app-border);
+}
+
+.nav-borders .nav-link {
+    margin-bottom: -1px;
+    padding: 0.5rem 0;
+    margin-right: 1.5rem;
+    color: var(--app-gray-600);
+    border-bottom: 2px solid transparent;
+}
+
+.nav-borders .nav-link:hover {
+    color: var(--app-gray-900);
+}
+
+.nav-borders .nav-link.active {
+    color: var(--bs-primary);
+    border-bottom-color: var(--bs-primary);
+}
+
+.nav-borders .nav-link.disabled {
+    color: #c3c9d2;
+}
+
+/* Card header with buttons on the right (.card.card-header-actions) */
+.card-header-actions .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 3.5rem;
+}
+
+/* Collapsible card (.card.card-collapsable > a.card-header[data-bs-toggle=collapse]) */
+.card-collapsable .card-header[data-bs-toggle="collapse"] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: inherit;
+    text-decoration: none;
+}
+
+.card-collapsable .card-collapsable-arrow {
+    display: inline-flex;
+    transition: transform 0.15s ease-in-out;
+}
+
+.card-collapsable .card-header.collapsed .card-collapsable-arrow {
+    transform: rotate(-90deg);
+}
+
+/* Input group drawn as one bordered box (.input-group.input-group-joined) */
+.input-group-joined {
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    background-color: #fff;
+}
+
+.input-group-joined:focus-within {
+    border-color: #86b7fe;
+    box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+}
+
+.input-group-joined .form-control,
+.input-group-joined .input-group-text {
+    border: 0;
+    background-color: transparent;
+}
+
+.input-group-joined .form-control:focus {
+    box-shadow: none;
+}
+
+.img-account-profile {
+    height: 10rem;
+}
+
+.chart-area,
+.chart-bar {
+    position: relative;
+    width: 100%;
+    height: 15rem;
+}
+
+/* ---------- 4. Authentication pages ---------- */
+
+.app-auth-bg {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #0b1f4d 0%, #0d47a1 55%, #1976d2 100%);
+}
+
+.app-auth-logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    padding: 4rem 2rem;
+    background-color: #f8f9fb;
+}
+
+.app-auth-logo img {
+    max-width: 200px;
+    width: 100%;
+}
+
+.app-auth-footer {
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.app-auth-footer a {
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.btn-user {
+    border-radius: 2rem;
+    padding: 0.6rem 1.25rem;
+}
+
+.btn-google { --bs-btn-color: #fff; --bs-btn-bg: #ea4335; --bs-btn-border-color: #ea4335; --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #d33426; --bs-btn-hover-border-color: #d33426; }
+.btn-microsoft { --bs-btn-color: #fff; --bs-btn-bg: #0078d4; --bs-btn-border-color: #0078d4; --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #0067b8; --bs-btn-hover-border-color: #0067b8; }
+.btn-auth0 { --bs-btn-color: #fff; --bs-btn-bg: #1f252d; --bs-btn-border-color: #1f252d; --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #3a424d; --bs-btn-hover-border-color: #3a424d; }
+
+/* ---------- 5. Third-party widgets ---------- */
+
+.datatable-wrapper .datatable-input {
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    padding: 0.375rem 0.75rem;
+}
+
+.datatable-wrapper .datatable-selector {
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    padding: 0.25rem 0.5rem;
+}
+
+#datatablesSimple tbody tr {
+    cursor: default;
+}

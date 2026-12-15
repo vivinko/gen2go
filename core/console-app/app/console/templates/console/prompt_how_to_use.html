@@ -1,0 +1,151 @@
+{% extends 'core/layout.html' %}
+{% load static %}
+{% load util_tags %}
+{% block title %}プロンプト{% endblock %}
+{% block headertitleicon %}zap{% endblock %}
+{% block headertitle %}プロンプト{% endblock %}
+{% block content %}
+<div class="container-fluid px-4">
+    <nav class="nav nav-borders">
+        <a class="nav-link ms-0" href="{% url 'prompt_update' prompt.identifier %}">基本設定</a>
+        <a class="nav-link" href="{% url 'prompt_knowledge_store' prompt.identifier %}">ナレッジストア</a>
+        <a class="nav-link" href="{% url 'prompt_examples' prompt.identifier %}">サンプル文例</a>
+        <a class="nav-link" href="{% url 'prompt_output_parser' prompt.identifier %}">出力制御</a>
+        <a class="nav-link" href="{% url 'prompt_tools' prompt.identifier %}">ツール</a>
+        <a class="nav-link active" href="{% url 'prompt_how_to_use' prompt.identifier %}">使ってみる</a>
+        {% if prompt.use_ai_app or prompt.use_chat %}
+        <a class="nav-link" href="{% url 'prompt_design' prompt.identifier %}">デザイン</a>
+        {% endif %}
+    </nav>
+    <hr class="mt-0 mb-4" />
+    <form method="POST">
+        {% csrf_token %}
+        <div class="row gx-4">
+            <div class="col-lg-9">
+                <div class="card mb-4">
+                    <div class="card-header">プロンプト使用設定</div>
+                    <div class="card-body">
+                    {% for field in form %}
+                    <div class="mb-3">
+                        <label class="small mb-1" for="{{ field.id_for_label }}">{{ field.label }} <span class="text-muted">{{ field.help_text }}</span></label>
+                        {{ field }} {{ field.errors }}
+                    </div>
+                    {% endfor %}
+                    </div>
+                </div>
+                <div class="card mb-4">
+                    <div class="card-header">API</div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label class="small mb-1" for="api_url">API URL</label>
+                            <input type="text" id="api_url" class="form-control" value="{{ prompt.api_url }}" readonly="readonly">
+                        </div>
+                        <div class="mb-3">
+                            <label class="small mb-1" for="api_key">APIキー</label>
+                            <input type="text" id="api_key" class="form-control" value="{{ prompt.api_key }}" readonly="readonly">
+                        </div>
+                    </div>
+                </div>
+                <div class="card mb-4">
+                    <div class="card-header">フロントエンドに組み込む（gen2go-js）</div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label class="small mb-1" for="js_snippet">JavaScriptスニペット</label>
+                            <textarea name="js_snippet" id="js_snippet" class="form-control" readonly="readonly" rows="11"><script src="{{ GEN2GO_JS_URL }}"></script>
+<script>
+function generate() {
+    const humanMessageEl = document.querySelector("#human_message");
+    gen2goGenerate("#ai_message", {
+        endpoint: "{{ API_ROOT }}",
+        identifier: "{{ prompt.identifier }}",
+        prompt: humanMessageEl.value,
+        streaming: true,
+    });
+}
+</script></textarea>
+                        </div>
+                        {% if KINTONE_PLUGIN_URL %}
+                        <div class="mb-3">
+                            <p>Kintoneアプリに{{ APP_NAME }}を組み込む</p>
+                            <a href="{{ KINTONE_PLUGIN_URL }}" class="btn btn-primary">Kintoneプラグインのダウンロード</a>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="card mb-4">
+                    <div class="card-header">チャットボットとして使用する（gen2go-chat）</div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label class="small mb-1" for="chat_head_snippet">HTMLのheadタグ内</label>
+                            <textarea name="chat_head_snippet" id="chat_head_snippet" class="form-control" readonly="readonly" rows="1"><link rel="stylesheet" href="{{ CHAT_WIDGET_BASE_URL }}/css/gen2go-chat.css"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="small mb-1" for="chat_head_snippet">HTMLのbodyタグの最後</label>
+                            <textarea name="chat_body_snippet" id="chat_body_snippet" class="form-control" readonly="readonly" rows="10"><script src="{{ CHAT_WIDGET_BASE_URL }}/js/gen2go-chat.js"></script>
+<script>
+    gen2goChat({
+        endpoint: "{{ API_ROOT }}",
+        consoleRoot: "{{ CONSOLE_ROOT }}",
+        identifier: "{{ prompt.identifier }}",
+        layoutMode: "popup",
+        title: "{{ prompt.name }}", // チャット画面に表示するタイトル
+        welcomeMessage: 'こんにちは。なんでも質問してください。' // チャット画面に表示する最初のメッセージ
+    });
+</script></textarea>
+                        </div>
+                        {% if WORDPRESS_CHAT_PLUGIN_URL %}
+                        <div class="mb-3">
+                            <p>WordPressサイトにチャットを組み込む</p>
+                            <a href="{{ WORDPRESS_CHAT_PLUGIN_URL }}" class="btn btn-primary">WordPressプラグインのダウンロード</a>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-3">
+                <div class="card card-header-actions">
+                    <div class="card-header">操作</div>
+                    <div class="card-body">
+                        <div class="d-grid mb-3">
+                            <button class="fw-500 btn btn-primary">保存</button>
+                        </div>
+                        <div class="d-grid mb-3">
+                            <button type="button" class="fw-500 btn btn-warning" id="btnRegenerateAPIKey">
+                                APIキー再発行
+                            </button>
+                        </div>
+                        {% include 'console/_prompt_operation.html' %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+    <form id="regenerateAPIKeyForm" method="POST" action="{% url 'prompt_regenerate_api_key' prompt.identifier %}">
+        {% csrf_token %}
+    </form>
+</div>
+
+{% include 'console/_preview.html' %}
+<script>
+window.addEventListener('DOMContentLoaded', e => {
+    const btnRegenerateAPIKeyEl = document.querySelector('#btnRegenerateAPIKey');
+    if (btnRegenerateAPIKeyEl) {
+        btnRegenerateAPIKeyEl.onclick = event => {
+            if (confirm('APIキーを再発行します。よろしいですか？')) {
+                const regenerateAPIKeyForm = document.querySelector('#regenerateAPIKeyForm');
+                if (regenerateAPIKeyForm) {
+                    regenerateAPIKeyForm.submit();
+                }
+            }
+            event.preventDefault();
+        };
+    }
+});
+</script>
+{% endblock %}
+{% block headerright %}
+<a class="btn btn-sm btn-light text-primary" href="{% url 'prompt_index' %}">
+    <i class="me-1" data-feather="arrow-left"></i>
+    プロンプト一覧に戻る
+</a>
+{% endblock %}

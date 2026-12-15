@@ -1,0 +1,158 @@
+{% extends 'core/layout.html' %}
+{% load util_tags %}
+{% block title %}バッチジョブ設定{% endblock %}
+{% block headertitleicon %}clock{% endblock %}
+{% block headertitle %}バッチジョブ設定{% endblock %}
+{% block content %}
+<div class="container-fluid px-4">
+    <nav class="nav nav-borders">
+        <a class="nav-link" href="{% url 'knowledge_document_update' knowledge_store.identifier doc.identifier %}">ナレッジ</a>
+        <a class="nav-link active" href="javascript:void(0);">自動実行</a>
+    </nav>
+    <hr class="mt-0 mb-4" />
+    <form method="POST">
+        {% csrf_token %}
+        <div class="row gx-4">
+            <div class="col-lg-9">
+                <div class="card mb-4">
+                    <div class="card-header">{{ doc.source_type }}</div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label class="small mb-1" for="doc_title">タイトル</label>
+                            <input type="text" id="doc_title" class="form-control" readonly="readonly" value="{{ doc.get_title }}">
+                        </div>
+                        <div class="mb-3">
+                            <label class="small mb-1">最終実行ステータス</label>
+                            {{ doc.status|badge }}
+                        </div>
+                        <div class="mb-3">
+                            <label class="small mb-1">最終実行開始日時</label>
+                            <input type="text" id="doc_last_run_start_at" class="form-control" readonly="readonly" value="{{ doc.last_run_start_at|date:"Y/m/d H:i:s" }}">
+                        </div>
+                        <div class="mb-3">
+                            <label class="small mb-1">最終実行終了日時</label>
+                            <input type="text" id="doc_last_run_end_at" class="form-control" readonly="readonly" value="{{ doc.last_run_end_at|date:"Y/m/d H:i:s" }}">
+                        </div>
+                        {% if doc.status == 'ERROR' %}
+                        <div class="mb-3">
+                            <label class="small mb-1">インデキサー最終エラー</label>
+                            {{ doc.indexer_last_error }}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="card mb-4">
+                    <div class="card-header">自動実行設定</div>
+                    <div class="card-body">
+                        <p class="text-muted small mb-3">
+                            定期的にナレッジ追加の再実行（洗い替え）を行います。サイトマップやURLなどの外部ソースからナレッジを取得している場合に有効です。URLの場合、ナレッジの新規追加時にセットしたURLリストが再利用されます。
+                        </p>
+                        <div class="mb-3">
+                            <div class="form-check">
+                                {{ form.enabled }}
+                                <label class="form-check-label" for="{{ form.enabled.id_for_label }}">{{ form.enabled.label }}</label>
+                            </div>
+                            {{ form.enabled.errors }}
+                        </div>
+                        <div class="mb-3">
+                            <label class="small mb-1" for="{{ form.frequency.id_for_label }}">{{ form.frequency.label }}</label>
+                            {{ form.frequency }}
+                            {{ form.frequency.errors }}
+                            {% if allowed_frequencies %}
+                            {% if allowed_frequencies %}
+                                <div class="form-text">利用可能: {{ allowed_frequencies|join:', ' }}</div>
+                            {% endif %}
+                            {% endif %}
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <label class="small mb-1" for="{{ form.time_hour.id_for_label }}">{{ form.time_hour.label }}</label>
+                                {{ form.time_hour }}
+                                {{ form.time_hour.errors }}
+                            </div>
+                            <div class="col-6">
+                                <label class="small mb-1" for="{{ form.time_minute.id_for_label }}">{{ form.time_minute.label }}</label>
+                                {{ form.time_minute }}
+                                {{ form.time_minute.errors }}
+                            </div>
+                        </div>
+                        <div class="mb-3" id="weekday-field">
+                            <label class="small mb-1" for="{{ form.weekday.id_for_label }}">{{ form.weekday.label }}</label>
+                            {{ form.weekday }}
+                            {{ form.weekday.errors }}
+                            <div class="form-text">毎週を選んだ場合のみ使用</div>
+                        </div>
+                        <div class="mb-3" id="monthday-field">
+                            <label class="small mb-1" for="{{ form.month_day.id_for_label }}">{{ form.month_day.label }}</label>
+                            {{ form.month_day }}
+                            {{ form.month_day.errors }}
+                            <div class="form-text">毎月を選んだ場合のみ使用</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">自動起動ログ（最新20件）</div>
+                    <div class="card-body">
+                        {% if runs %}
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>起動時刻</th>
+                                        <th>ステータス</th>
+                                        <th>メッセージ</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for run in runs %}
+                                    <tr>
+                                        <td>{{ run.invoked_at|date:"Y/m/d H:i:s" }}</td>
+                                        <td>{{ run.get_status_display }}</td>
+                                        <td class="text-truncate" style="max-width:240px;">{{ run.error_message|default:"-" }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <div class="text-muted small">まだ実行ログはありません。</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-3">
+                <div class="card card-header-actions">
+                    <div class="card-header">操作</div>
+                    <div class="card-body">
+                        <div class="d-grid mb-2">
+                            <button class="fw-500 btn btn-primary" type="submit">保存</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}
+{% block headerright %}
+<a class="btn btn-sm btn-light text-primary" href="{% url 'knowledge_store_update' knowledge_store.identifier %}">
+    <i class="me-1" data-feather="arrow-left"></i>
+    ナレッジストア（{{ knowledge_store.name }}）に戻る
+</a>
+{% endblock %}
+{% block script %}
+<script>
+    function toggleExtraFields() {
+        const freq = document.querySelector('select[name="frequency"]').value;
+        document.getElementById('weekday-field').style.display = (freq === 'weekly') ? '' : 'none';
+        document.getElementById('monthday-field').style.display = (freq === 'monthly') ? '' : 'none';
+    }
+    document.addEventListener('DOMContentLoaded', () => {
+        const freqSelect = document.querySelector('select[name="frequency"]');
+        if (freqSelect) {
+            freqSelect.addEventListener('change', toggleExtraFields);
+            toggleExtraFields();
+        }
+    });
+</script>
+{% endblock %}

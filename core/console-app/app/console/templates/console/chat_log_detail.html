@@ -1,0 +1,92 @@
+{% extends 'core/layout.html' %}
+{% load static %}
+{% load util_tags %}
+{% block title %}{% if prompt.use_ai_app %}アプリログ{% else %}チャットログ{% endif %}{% endblock %}
+{% block headertitleicon %}archive{% endblock %}
+{% block headertitle %}{% if prompt.use_ai_app %}アプリログ{% else %}チャットログ{% endif %}{% endblock %}
+{% block content %}
+<style>
+    /* Markdown内のテーブルにも枠線・余白を付ける */
+    .markdown-content table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 1rem;
+    }
+    .markdown-content th,
+    .markdown-content td {
+        border: 1px solid #dee2e6;
+        padding: 0.5rem;
+    }
+</style>
+<div class="container-xl px-4">
+    <!-- Page header -->
+    <div class="d-flex justify-content-between align-items-sm-center flex-column flex-sm-row mb-4">
+        <div class="me-4 mb-3 mb-sm-0">
+            <h1 class="mb-0">{% if prompt.use_ai_app %}アプリログ{% else %}チャットログ{% endif %}: {{ prompt.name }}</h1>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header">{% if prompt.use_ai_app %}アプリ実行詳細{% else %}チャット情報{% endif %}
+        </div>
+        <div class="card-body">
+            <table class="table table-bordered table-striped">
+                <tbody>
+                    <tr>
+                        <th nowrap="nowrap">セッションID</th>
+                        <td><a href="{% url 'chat_log_detail' prompt.identifier log.session_id %}">{{ log.session_id }}</a></td>
+                    </tr>
+                    <tr>
+                        <th nowrap="nowrap">最終実行日時</th>
+                        <td>{{ log.generated_at|to_jst }}</td>
+                    </tr>
+                    <tr>
+                        <th nowrap="nowrap">実行ユーザー</th>
+                        <td>{{ log.generated_user_name }}</td>
+                    </tr>
+                    <tr>
+                        <th nowrap="nowrap">概要</th>
+                        <td>{{ log.description }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header">チャットログ</div>
+        <div class="card-body table-responsive">
+            <table class="table table-bordered table-striped align-middle" style="table-layout: fixed;">
+                <colgroup>
+                    <col style="width: 140px;">
+                    <col style="width: auto;">
+                </colgroup>
+                <thead>
+                    <tr>
+                        <th class="text-nowrap">ロール</th>
+                        <th class="w-100">メッセージ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for message in log.messages %}
+                    <tr>
+                        <td class="text-nowrap">{% if message.role == 'ai' %}AI{% elif message.role == 'user' %}ユーザー{% else %}{{ message.role }}{% endif %}</td>
+                        <td class="text-break">
+                            <div class="markdown-content" style="width:100%; overflow-x:auto; word-break:break-word;">
+                                {{ message.message|markdown_to_html|safe }}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block headerright %}
+<a class="btn btn-sm btn-light text-primary" href="{% url 'chat_log_index' prompt.identifier %}">
+    <i class="me-1" data-feather="arrow-left"></i>
+    {% if prompt.use_ai_app %}アプリログ一覧に戻る{% else %}チャットログ一覧に戻る{% endif %}
+</a>
+{% endblock %}

@@ -1,0 +1,4 @@
+{% extends "account/email/base_notification.txt" %}
+{% load account i18n %}
+
+{% block notification_message %}{% blocktrans %}メールアドレスを {{ from_email }} から {{ to_email }} に変更しようとしています。{% endblocktrans %}{% endblock notification_message %}

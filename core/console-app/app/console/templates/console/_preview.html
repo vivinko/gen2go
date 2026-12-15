@@ -1,0 +1,127 @@
+<div class="modal" id="previewModal" tabindex="-1">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">プレビュー</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="container-fluid">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="small mb-1" for="human_message">指示文</label>
+                                <textarea class="form-control" name="human_message" id="human_message" cols="60" rows="10"></textarea>
+                            </div>
+                            <div class="mb-3">
+                                <div class="row align-item-center">
+                                    <div class="col-md-10">
+                                        <input class="form-control" type="file" id="fileInput" accept="{{ prompt.use_model.file_accept }}">    
+                                    </div>
+                                    <div class="col-md-2">
+                                        <input class="btn btn-light" type="button" id="clearFileInput" value="クリア">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="small mb-1" for="ai_message">生成結果</label>
+                                <textarea class="form-control" name="ai_message" id="ai_message" cols="60" rows="10"></textarea>
+                            </div>
+                            <div class="mb-3">
+                                <div class="row align-item-center">
+                                    <div class="col-md-12">
+                                        <div class="form-check">
+                                            <input type="checkbox" id="preview-debug" class="row-checkbox">
+                                            <label class="form-check-label" for="preview-debug">デバッグモードで実行する <i class="feather-sm text-primary" data-feather="info" data-bs-toggle="tooltip" data-bs-placement="right" title="サポートから依頼されている場合のみ、ONにしてください"></i></label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary btn-lg" id="btnGenerate">生成する</button>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="{{ GEN2GO_JS_URL }}"></script>
+<script>
+window.addEventListener('DOMContentLoaded', e => {
+    let base64Image = null;
+    let base64Pdf = null;
+    let base64Data = null;
+    let csvData = null;
+
+    const btnGenerateEl = document.querySelector('#btnGenerate');
+    if (btnGenerateEl) {
+        btnGenerateEl.onclick = event => {
+            const previewDebugEl = document.querySelector("#preview-debug");
+            var debugMode = previewDebugEl.checked;
+            const humanMessageEl = document.querySelector("#human_message");
+            gen2goGenerate("#ai_message", {
+                identifier: "{{ prompt.identifier }}",
+                prompt: humanMessageEl.value,
+                streaming: true,
+                base64Image: base64Image,
+                base64Pdf: base64Pdf,
+                base64Data: base64Data,
+                csvData: csvData,
+                debug: debugMode,
+            });
+            event.preventDefault();
+        };    
+    }
+
+    const fileInputEl = document.getElementById('fileInput');
+    if (fileInputEl) {
+        fileInputEl.onchange = event => {
+            const file = event.target.files[0];
+            if (file) {
+                base64Image = null;
+                base64Pdf = null;
+                csvData = null;
+                if (file.type === 'image/jpeg' || file.type === 'image/png') {
+                    const reader = new FileReader();
+                    reader.onload = e => {
+                        base64Image = e.target.result;
+                    }
+                    reader.readAsDataURL(file);
+                } else if (file.type === 'application/pdf') {
+                    const reader = new FileReader();
+                    reader.onload = e => {
+                        base64Pdf = e.target.result;
+                    }
+                    reader.readAsDataURL(file);
+                } else if (file.type === 'text/csv') {
+                    const reader = new FileReader();
+                    reader.onload = e => {
+                        csvData = e.target.result;
+                    }
+                    reader.readAsText(file);
+                } else if (file.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' || file.type === 'application/vnd.ms-excel') {
+                    const reader = new FileReader();
+                    reader.onload = e => {
+                        base64Data = e.target.result;
+                    }
+                    reader.readAsDataURL(file);
+                }
+            }
+        }
+    }
+
+    const clearFileInputEl = document.getElementById('clearFileInput');
+    if (clearFileInputEl) {
+        clearFileInputEl.onclick = event => {
+            fileInputEl.value = '';
+            base64Image = null;
+            base64Pdf = null;
+            csvData = null;
+        }
+    }
+});
+</script>

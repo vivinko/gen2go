@@ -1,0 +1,25 @@
+{% extends 'core/layout.html' %}
+{% load static %}
+{% load humanize %}
+{% block title %}AIアプリ{% endblock %}
+{% block headertitleicon %}box{% endblock %}
+{% block headertitle %}AIアプリ{% endblock %}
+{% block content %}
+<!-- Main page content-->
+<div class="container-xl px-4">
+    <div class="row">
+        {% if apps|length < 1 %}
+        <div class="text-gray-600" style="margin: 1.5em;">
+            AIアプリが作成されていません。<br />
+            AIアプリは、システムメッセージで指定したパラメータを設定してから起動するナレッジチャットです。<br />
+            会話の内容を指定し、AIとディスカッションしながら、文章作成などを行います。<br />
+            AIアプリを作成するには、プロンプトの「AIアプリとして使用する」を有効にしてください。
+        </div>
+        {% endif %}
+        {% for app in apps %}
+        {% url 'ai_app_run' app.identifier as app_run_url %}
+        {% include 'console/widget/app_card.html' with item=app launch_url=app_run_url default_icon='box' %}
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,143 @@
+{% extends 'core/layout.html' %}
+{% load static %}
+{% load util_tags %}
+{% block title %}プロンプト{% endblock %}
+{% block headertitleicon %}zap{% endblock %}
+{% block headertitle %}プロンプト{% endblock %}
+{% block content %}
+<div class="container-fluid px-4">
+    <nav class="nav nav-borders">
+        <a class="nav-link ms-0" href="{% url 'prompt_update' prompt.identifier %}">基本設定</a>
+        <a class="nav-link" href="{% url 'prompt_knowledge_store' prompt.identifier %}">ナレッジストア</a>
+        <a class="nav-link" href="{% url 'prompt_examples' prompt.identifier %}">サンプル文例</a>
+        <a class="nav-link" href="{% url 'prompt_output_parser' prompt.identifier %}">出力制御</a>
+        <a class="nav-link" href="{% url 'prompt_tools' prompt.identifier %}">ツール</a>
+        <a class="nav-link" href="{% url 'prompt_how_to_use' prompt.identifier %}">使ってみる</a>
+        {% if prompt.use_ai_app or prompt.use_chat %}
+        <a class="nav-link active" href="{% url 'prompt_design' prompt.identifier %}">デザイン</a>
+        {% endif %}
+    </nav>
+    <hr class="mt-0 mb-4" />
+    <form method="POST">
+        {% csrf_token %}
+        <div class="row gx-4">
+            <div class="col-lg-9">
+                <div class="card mb-4">
+                    <div class="card-header">デザイン設定</div>
+                    <div class="card-body">
+                    {% for field in form %}
+                        {% if field.name == 'app_icon' %}
+                        <div class="mb-4">
+                            <label class="small mb-1 d-block" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            <div class="d-flex align-items-center mb-2">
+                                <div id="app-icon-preview" class="border rounded me-3 d-flex justify-content-center align-items-center" style="width:48px;height:48px;background:#f8f9fa;">
+                                    <i data-feather="{{ field.value|default:'message-circle' }}"></i>
+                                </div>
+                                {{ field }}
+                            </div>
+                            <div class="small text-muted mb-2">クリックしてアイコンを選択できます。</div>
+                            <div id="icon-grid" class="d-flex flex-wrap gap-2" style="max-height: 320px; overflow: auto;"></div>
+                            {{ field.errors }}
+                        </div>
+                        {% elif field.name == 'app_icon_color' or field.name == 'app_bg_color' %}
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <label class="small mb-1 mb-0" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                                <button type="button" class="btn btn-sm btn-link px-0 text-primary reset-color" data-target-id="{{ field.id_for_label }}">デフォルトに戻す</button>
+                            </div>
+                            {{ field }} {{ field.errors }}
+                        </div>
+                        {% else %}
+                        <div class="mb-3">
+                            <label class="small mb-1" for="{{ field.id_for_label }}">{{ field.label }} <span class="text-muted">{{ field.help_text }}</span></label>
+                            {{ field }} {{ field.errors }}
+                        </div>
+                        {% endif %}
+                    {% endfor %}
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-3">
+                <div class="card card-header-actions">
+                    <div class="card-header">操作</div>
+                    <div class="card-body">
+                        <div class="d-grid mb-3">
+                            <button class="fw-500 btn btn-primary">保存</button>
+                        </div>
+                        {% include 'console/_prompt_operation.html' %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% include 'console/_preview.html' %}
+<script>
+(function() {
+    const ready = (fn) => document.readyState !== 'loading' ? fn() : document.addEventListener('DOMContentLoaded', fn);
+    ready(() => {
+        const selectInput = document.querySelector('.app-icon-select');
+        const preview = document.getElementById('app-icon-preview');
+        const grid = document.getElementById('icon-grid');
+
+        const refreshIcon = (name) => {
+            name = name || 'zap';
+            preview.innerHTML = `<i data-feather="${name}"></i>`;
+            if (window.feather) feather.replace();
+            if (selectInput) selectInput.value = name;
+        };
+
+        const buildGrid = () => {
+            if (!grid) return;
+            if (!window.feather || !feather.icons) {
+                grid.innerHTML = '<div class="text-danger small">Feather Icons が読み込めませんでした。</div>';
+                return;
+            }
+            const names = Object.keys(feather.icons).sort();
+            const frag = document.createDocumentFragment();
+            names.forEach((name) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'btn btn-outline-secondary btn-sm icon-choice';
+                btn.dataset.iconChoice = name;
+                btn.innerHTML = `<i data-feather="${name}"></i>`;
+                btn.addEventListener('click', () => refreshIcon(name));
+                frag.appendChild(btn);
+            });
+            grid.innerHTML = '';
+            grid.appendChild(frag);
+            feather.replace();
+        };
+
+        if (selectInput) {
+            selectInput.addEventListener('change', (e) => refreshIcon(e.target.value || 'message-circle'));
+        }
+
+        // Feather が既に読み込まれている前提で動く。未ロードでも選択値は保持される。
+        buildGrid();
+        refreshIcon(selectInput ? selectInput.value || 'message-circle' : 'message-circle');
+
+        // カラーリセット
+        document.querySelectorAll('.reset-color').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const targetId = btn.dataset.targetId;
+                const input = document.getElementById(targetId);
+                if (!input) return;
+                const def = input.dataset.default || '';
+                if (def) {
+                    input.value = def;
+                    const event = new Event('change', { bubbles: true });
+                    input.dispatchEvent(event);
+                }
+            });
+        });
+    });
+})();
+</script>
+{% endblock %}
+{% block headerright %}
+<a class="btn btn-sm btn-light text-primary" href="{% url 'prompt_index' %}">
+    <i class="me-1" data-feather="arrow-left"></i>
+    プロンプト一覧に戻る
+</a>
+{% endblock %}

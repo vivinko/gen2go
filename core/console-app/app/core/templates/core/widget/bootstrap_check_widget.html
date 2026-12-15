@@ -1,0 +1,8 @@
+{% if tooltip != '' %}
+<div class="form-check" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="{{ tooltip }}">
+{% else %}
+<div class="form-check">
+{% endif %}
+    <input type="checkbox" name="{{ widget.name }}" {% if widget.value == 'True' %}checked="checked"{% endif %} {% for attr, value in widget.attrs.items %} {{ attr }}="{{ value|stringformat:'s' }}"{% endfor %}>
+    <label class="form-check-label" for="{{ for }}">{{ label }}</label>
+</div>

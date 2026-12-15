@@ -1,0 +1,54 @@
+{% extends 'account/base.html' %}
+{% load allauth %}
+{% load socialaccount %}
+{% block title %}ソーシャルログイン{% endblock %}
+{% block content %}
+<div class="p-5 text-center">
+    {% if process == 'connect' %}
+    <div class="h3 fw-light mb-3">{{ provider.name }}のアカウントと接続</div>
+    <p>{{ provider.name }}のアカウントを接続しようとしています</p>
+    {% elif process == 'new' %}
+    <div class="h3 fw-light mb-3">{{ provider.name }}でアカウントを作成</div>
+    {% if TERMS_OF_SERVICE_URL or PRIVACY_POLICY_URL %}<p class="small text-gray-500">{% include 'core/_terms_links.html' %}に同意いただいた上で、アカウントを作成してください</p>{% endif %}
+    {% else %}
+    <div class="h3 fw-light mb-3">{{ provider.name }}でログイン</div>
+    <p>{{ provider.name }}のアカウントを使用してログインしようとしています</p>
+    {% endif %}
+</div>
+<div class="p-5">
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert {% if message.tags %}alert-{{ message.tags }}{% endif %}" role="alert">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+    {% for field in form %}
+        {% if field.errors %}
+            <div class="alert alert-danger" role="alert">{{ field.errors }}</div>
+        {% endif %}
+    {% endfor %}
+    <!-- Login form-->
+    {% load allauth %}
+    <form method="post" class="text-center">
+        {% csrf_token %}
+        {% if process == 'connect' %}
+        <input type="submit" class="btn btn-primary btn-lg btn-user btn-block" value="アカウント接続" />
+        {% elif process == 'new' %}
+        <input type="submit" class="btn btn-primary btn-lg btn-user btn-block" value="アカウント作成" />
+        {% else %}
+        <input type="submit" class="btn btn-primary btn-lg btn-user btn-block" value="ログイン" />
+        {% endif %}
+    </form>
+</div>
+{% if process != 'connect' %}
+<hr class="my-0" />
+<div class="px-5 py-4">
+    <div class="small text-center">
+        {% if process == 'new' %}
+        <a href="{% url 'account_signup' %}">メールアドレスでアカウント作成</a>
+        {% else %}
+        <a href="{% url 'account_login' %}">メールアドレスでログイン</a>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}

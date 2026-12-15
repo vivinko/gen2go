@@ -1,0 +1,12 @@
+{% extends "account/email/base_message.txt" %}
+{% load i18n %}
+
+{% block content %}{% autoescape off %}{% blocktrans %}このEメールを受信しているのは、あなたまたは他の誰かがユーザーアカウントのパスワードを要求したためです。
+パスワードを要求されたためです。
+しかし、私たちのデータベースにはユーザー {{ email }} の記録がありません。
+
+パスワードのリセットを要求していない場合、このメールは無視してかまいません。
+
+もしそれがあなたであった場合、以下のリンクからアカウントにサインアップすることができます。{% endblocktrans %}
+
+{{ signup_url }}{% endautoescape %}{% endblock content %}

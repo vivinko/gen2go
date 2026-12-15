@@ -1,0 +1,4 @@
+{% load i18n %}
+{% autoescape off %}
+{% blocktrans %}{{ group_name }} グループへの招待が届きました{% endblocktrans %}
+{% endautoescape %}

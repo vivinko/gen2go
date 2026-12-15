@@ -1,0 +1,8 @@
+{% load static %}
+{# 全レイアウト共通のCSS・アイコン。SB Admin（MIT、Bootstrap 5を含む）の上にapp.cssを重ねる。 #}
+<link href="{% static 'core/vendor/sb-admin/styles.css' %}" rel="stylesheet" />
+<link href="{% static 'core/css/app.css' %}" rel="stylesheet" />
+<link rel="stylesheet" href="{{ CHAT_WIDGET_BASE_URL }}/css/gen2go-chat.css">
+<link rel="icon" type="image/x-icon" href="{{ BRAND_FAVICON_URL }}" />
+<script data-search-pseudo-elements defer src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.3.0/js/all.min.js" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/feather-icons/4.29.0/feather.min.js" crossorigin="anonymous"></script>

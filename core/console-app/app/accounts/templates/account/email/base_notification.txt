@@ -1,0 +1,15 @@
+{% extends "account/email/base_message.txt" %}
+{% load account %}
+{% load i18n %}
+
+{% block content %}{% autoescape off %}{% blocktrans %}あなたのアカウントに以下の変更が加えられたため、このメールが届いています。:{% endblocktrans %}
+
+{% block notification_message %}
+{% endblock notification_message%}
+
+{% blocktrans %}この変更にお気づきにならない場合は、直ちに適切なセキュリティ対策を行ってください。
+お客様のアカウントへの変更は以下から生じています。
+
+- IPアドレス: {{ip}}
+- Webブラウザ: {{user_agent}}
+- 日時: {{timestamp}}{% endblocktrans %}{% endautoescape %}{% endblock %}

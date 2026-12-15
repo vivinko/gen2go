@@ -1,0 +1,55 @@
+{% extends 'console/pages/layout.html' %}
+{% load static %}
+{% load util_tags %}
+{% block title %}ナレッジストア - {{ knowledge_store.name }} - {{ doc.get_title }}{% endblock %}
+{% block headertitleicon %}book{% endblock %}
+{% block headertitle %}ナレッジストア - {{ knowledge_store.name }} - {{ doc.get_title }}{% endblock %}
+{% block content %}
+<div class="container-xxl px-4">
+    <div class="card mb-4">
+        <div class="card-body">
+        {% if source_type == 'TEXT' %}
+            <div class="mb-3">
+                {{ content }}
+            </div>
+        {% elif source_type == 'CSV' %}
+            <table id="datatablesSimple">
+            {% for row in content %}
+                {% if forloop.counter == 1 %}
+                <thead>
+                    <tr>
+                    {% for col in row %}
+                        <th>{{ col }}</th>
+                    {% endfor %}
+                    </tr>
+                </thead>
+                {% elif forloop.counter == 2 %}
+                <tbody>
+                    <tr>
+                    {% for col in row %}
+                        <td>{{ col }}</td>
+                    {% endfor %}
+                    </tr>
+                {% elif forloop.last %}
+                    <tr>
+                    {% for col in row %}
+                        <td>{{ col }}</td>
+                    {% endfor %}
+                    </tr>
+                </tbody>
+                {% else %}
+                    <tr>
+                    {% for col in row %}
+                        <td>{{ col }}</td>
+                    {% endfor %}
+                    </tr>
+                {% endif %}
+            {% endfor %}
+        </table>
+        {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block headerright %}
+{% endblock %}

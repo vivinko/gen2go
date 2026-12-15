@@ -1,0 +1,145 @@
+{% extends 'core/layout.html' %}
+{% load static %}
+{% load util_tags %}
+{% block title %}ナレッジストア{% endblock %}
+{% block headertitleicon %}book{% endblock %}
+{% block headertitle %}ナレッジストア{% endblock %}
+{% block content %}
+<div class="container-fluid px-4">
+    <form method="POST">
+        {% csrf_token %}
+        <div class="row gx-4">
+            <div class="col-lg-9">
+                <div class="card mb-4">
+                    <div class="card-header">ナレッジストア</div>
+                    <div class="card-body">
+                        {% for field in form %}
+                        {% if field.name == 'status' %}
+                        <div class="mb-3">
+                            <label class="small mb-1">{{ field.label }}</label>
+                            {{ field.value|badge }}
+                            <input type="hidden" name="status" value="{{ field.value }}">
+                        </div>
+                        {% else %}
+                        <div class="mb-3">
+                            <label class="small mb-1" for="{{ field.id_for_label }}">{{ field.label }} <span class="text-muted">{{ field.help_text }}</span></label>
+                            {{ field }} {{ field.errors }}
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                        {% if mode == 'update' %}
+                        <input type="hidden" name="embedding_model" value="{{ form.embedding_model.value }}">
+                        {% endif %}
+                        {% if knowledge_store %}
+                        <div class="mb-3">
+                            <label class="small mb-1" for="api_key">APIキー</label>
+                            <input type="text" id="api_key" class="form-control" value="{{ knowledge_store.api_key }}" readonly="readonly">
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% if mode == 'update' %}
+                <div class="card mb-4">
+                    <div class="card-header">文書</div>
+                    <div class="card-body">
+                        <div class="dropdown mb-3">
+                            <button class="fw-500 btn btn-secondary dropdown-toggle" id="dropdownMenuButton" type="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">文書を追加</button>
+                            <div class="dropdown-menu" aria-labelledby="dropdownMenuButton">
+                                <a class="dropdown-item" href="{% url 'knowledge_document_add_text' form.identifier.value %}">テキスト</a>
+                                <a class="dropdown-item" href="{% url 'knowledge_document_add_url' form.identifier.value %}">Webページ</a>
+                                <a class="dropdown-item" href="{% url 'knowledge_document_add_sitemap' form.identifier.value %}">Webサイト（サイトマップ）</a>
+                                <a class="dropdown-item" href="{% url 'knowledge_document_add_csv' form.identifier.value %}">CSVファイル</a>
+                                <a class="dropdown-item" href="{% url 'knowledge_document_add_file' form.identifier.value %}">PDF / オフィスファイル</a>
+                                <a class="dropdown-item" href="{% url 'knowledge_document_add_image_doc' form.identifier.value %}">PDF（画像認識）</a>
+                            </div>
+                        </div>
+                        <table id="datatablesSimple">
+                            <thead>
+                                <tr>
+                                    <th>タイプ</th>
+                                    <th>ソース</th>
+                                    <th>ステータス</th>
+                                    <th data-sortable="false">操作</th>
+                                </tr>
+                            </thead>
+                            <tfoot>
+                                <tr>
+                                    <th>タイプ</th>
+                                    <th>ソース</th>
+                                    <th>ステータス</th>
+                                    <th data-sortable="false">操作</th>
+                                </tr>
+                            </tfoot>
+                            <tbody>
+                            {% for doc in docs %}
+                                <tr>
+                                    <td>{{ doc.source_type }}</td>
+                                    <td>
+                                        <a href="{% url 'knowledge_document_update' knowledge_store.identifier doc.identifier %}">{{ doc.get_title }}</a>
+                                        {% if doc.existing_job %}<a href="{% url 'knowledge_document_batch_job' knowledge_store.identifier doc.identifier %}" class="text-dark" title="自動実行"><i data-feather="clock"></i></a>{% endif %}
+                                    </td>
+                                    <td>{{ doc.status|badge }}</td>
+                                    <td>
+                                        <a href="javascript:void(0)" onclick="deleteDocument('{{ knowledge_store.identifier }}', '{{ doc.identifier }}')" class="text-dark" title="削除"><i data-feather="trash-2"></i></a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            <div class="col-lg-3">
+                <div class="card card-header-actions">
+                    <div class="card-header">操作</div>
+                    <div class="card-body">
+                        <div class="d-grid mb-3">
+                            <button class="fw-500 btn btn-primary">保存</button>
+                        </div>
+                        {% if knowledge_store %}
+                        <div class="d-grid mb-3">
+                            <button type="button" class="fw-500 btn btn-warning" id="btnRegenerateAPIKey">
+                                APIキー再発行
+                            </button>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+    {% if knowledge_store %}
+    <form id="regenerateAPIKeyForm" method="POST" action="{% url 'knowledge_store_regenerate_api_key' knowledge_store.identifier %}">
+        {% csrf_token %}
+    </form>
+    {% endif %}
+</div>
+<script>
+const deleteDocument = (store_identifier, doc_identifier) => {
+    if (confirm('文書を削除します。宜しいですか？')) {
+        window.location.href=`/knowledge_store/${store_identifier}/${doc_identifier}/delete`;
+    }
+}
+window.addEventListener('DOMContentLoaded', e => {
+    const btnRegenerateAPIKeyEl = document.querySelector('#btnRegenerateAPIKey');
+    if (btnRegenerateAPIKeyEl) {
+        btnRegenerateAPIKeyEl.onclick = event => {
+            if (confirm('APIキーを再発行します。よろしいですか？')) {
+                const regenerateAPIKeyForm = document.querySelector('#regenerateAPIKeyForm');
+                if (regenerateAPIKeyForm) {
+                    regenerateAPIKeyForm.submit();
+                }
+            }
+            event.preventDefault();
+        };
+    }
+});
+</script>
+{% endblock %}
+{% block headerright %}
+<a class="btn btn-sm btn-light text-primary" href="{% url 'knowledge_store_index' %}">
+    <i class="me-1" data-feather="arrow-left"></i>
+    ナレッジストア一覧に戻る
+</a>
+{% endblock %}

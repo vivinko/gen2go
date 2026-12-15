@@ -1,0 +1,40 @@
+{% extends 'core/layout.html' %}
+{% load static %}
+{% load humanize %}
+{% block title %}ホーム{% endblock %}
+{% block headertitleicon %}home{% endblock %}
+{% block headertitle %}ホーム{% endblock %}
+{% block content %}
+<!-- Main page content-->
+<div class="container-xl px-4">
+    {% if apps|length == 0 and chats|length == 0 %}
+    <div class="alert alert-info">利用可能なAIアプリやナレッジチャットがありません。</div>
+    {% endif %}
+    {% if apps|length > 0 %}
+    <div class="card mb-4">
+        <div class="card-header">AIアプリ</div>
+        <div class="card-body">
+            <div class="row gx-4 gy-4">
+                {% for app in apps %}
+                {% url 'ai_app_run' app.identifier as app_run_url %}
+                {% include 'console/widget/app_card.html' with item=app launch_url=app_run_url default_icon='box' %}
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    {% if chats|length > 0 %}
+    <div class="card mb-4">
+        <div class="card-header">ナレッジチャット</div>
+        <div class="card-body">
+            <div class="row gx-4 gy-4">
+                {% for chat in chats %}
+                {% url 'chat_index_prompt' chat.identifier as chat_run_url %}
+                {% include 'console/widget/app_card.html' with item=chat launch_url=chat_run_url default_icon='message-circle' %}
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

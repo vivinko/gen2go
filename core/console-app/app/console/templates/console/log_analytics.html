@@ -1,0 +1,275 @@
+{% extends 'core/layout.html' %}
+{% load humanize %}
+{% block title %}ログ分析{% endblock %}
+{% block headertitleicon %}activity{% endblock %}
+{% block headertitle %}ログ分析{% endblock %}
+{% block content %}
+<div class="container-xl px-4">
+    <div class="d-flex justify-content-between align-items-sm-center flex-column flex-sm-row mb-4">
+        <div class="me-4 mb-3 mb-sm-0">
+            <h1 class="mb-0">ログ分析</h1>
+        </div>
+        <!-- Date range picker -->
+        <div class="input-group input-group-joined border-0 shadow" style="width: 18.5rem">
+            <span class="input-group-text"><i data-feather="calendar"></i></span>
+            <input class="form-control ps-0 pointer" id="logAnalyticsTerm" placeholder="期間を選択..." />
+        </div>
+    </div>
+
+    <form class="row g-3 mb-4" method="get" id="analyticsFilterForm" action="{% url 'log_analytics' %}" style="max-width:1200px;">
+        <div class="col-md-5 col-lg-4">
+            <label class="form-label">プロンプト</label>
+            <select class="form-select" id="promptSelect">
+                <option value="">プロンプトを選択してください</option>
+                {% for prompt in prompts %}
+                    <option value="{{ prompt.identifier }}" {% if prompt.identifier|stringformat:'s' == selected_prompt %}selected{% endif %}>{{ prompt.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4 col-lg-3">
+            <label class="form-label">ユーザー</label>
+            <select class="form-select" name="user_key">
+                <option value="__all" {% if selected_user_key == '__all' %}selected{% endif %}>全ユーザー集計</option>
+                {% for user in user_options %}
+                    <option value="{{ user.key }}" {% if user.key == selected_user_key %}selected{% endif %}>{{ user.label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <input type="hidden" name="start_date" id="startDateInput" value="{{ start_date|date:'Y-m-d' }}">
+        <input type="hidden" name="end_date" id="endDateInput" value="{{ end_date|date:'Y-m-d' }}">
+        <div class="col-md-3 align-self-end">
+            <button class="btn btn-primary w-50" type="submit"><i data-feather="refresh-cw" class="me-2"></i>再表示</button>
+        </div>
+    </form>
+
+    {% if current_group_charge_plan == 'NO_CHARGE_PLAN' %}
+        <div class="alert alert-warning">チャット分析はトライアルプランでは使用できません。</div>
+    {% elif needs_prompt %}
+        <div class="alert alert-info">プロンプトを選択すると日次の分析結果を表示します。（ログ分析はチャット分析が有効なプロンプトでのみ使用できます。）</div>
+    {% else %}
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card bg-primary text-white h-100">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-white-75 small">発話数</div>
+                        <div class="text-lg fw-bold">{{ total_msg_count|intcomma }}</div>
+                    </div>
+                    <i class="feather-xl text-white-50" data-feather="message-square"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-info text-white h-100">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-white-75 small">ターン数</div>
+                        <div class="text-lg fw-bold">{{ total_turn_count|intcomma }}</div>
+                    </div>
+                    <i class="feather-xl text-white-50" data-feather="repeat"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-success text-white h-100">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-white-75 small">入力トークン</div>
+                        <div class="text-lg fw-bold">{{ total_token_in|intcomma }}</div>
+                    </div>
+                    <i class="feather-xl text-white-50" data-feather="arrow-down-circle"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-success text-white h-100">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-white-75 small">出力トークン</div>
+                        <div class="text-lg fw-bold">{{ total_token_out|intcomma }}</div>
+                    </div>
+                    <i class="feather-xl text-white-50" data-feather="arrow-up-circle"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header">推移</div>
+        <div class="card-body">
+            <div class="chart-area" style="height:320px;">
+                <canvas id="analyticsLineChart" style="width:100%; height:100%;"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-xl-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header">キーワード上位</div>
+                <div class="card-body">
+                    <table class="table table-sm">
+                        <thead><tr><th>キーワード</th><th class="text-end">件数</th></tr></thead>
+                        <tbody>
+                            {% for key, count in top_keywords %}
+                                <tr><td>{{ key }}</td><td class="text-end">{{ count|intcomma }}</td></tr>
+                            {% empty %}
+                                <tr><td colspan="2" class="text-muted">データなし</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header">トピック上位</div>
+                <div class="card-body">
+                    <table class="table table-sm">
+                        <thead><tr><th>トピック</th><th class="text-end">件数</th></tr></thead>
+                        <tbody>
+                            {% for key, count in top_topics %}
+                                <tr><td>{{ key }}</td><td class="text-end">{{ count|intcomma }}</td></tr>
+                            {% empty %}
+                                <tr><td colspan="2" class="text-muted">データなし</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header">代表質問サンプル</div>
+        <div class="card-body">
+            {% if sample_questions %}
+                <ul class="list-group list-group-flush">
+                    {% for q in sample_questions %}
+                        <li class="list-group-item">{{ q }}</li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <div class="text-muted">サンプルなし</div>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+window.addEventListener('DOMContentLoaded', () => {
+    {% if not needs_prompt %}
+    // Chart defaults
+    Chart.defaults.global.defaultFontFamily = "-apple-system, system-ui, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif";
+    Chart.defaults.global.defaultFontColor = "#858796";
+
+    const labels = JSON.parse('{{ labels|default:"[]" }}');
+    const msgSeries = JSON.parse('{{ msg_series|default:"[]" }}');
+    const tokenSeries = JSON.parse('{{ token_series|default:"[]" }}');
+
+    const ctx = document.getElementById("analyticsLineChart");
+    if (ctx) {
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: '発話数',
+                    lineTension: 0.3,
+                    backgroundColor: 'rgba(0,123,255,0.1)',
+                    borderColor: 'rgba(0,123,255,1)',
+                    pointRadius: 3,
+                    data: msgSeries
+                },
+                {
+                    label: 'トークン合計',
+                    lineTension: 0.3,
+                    backgroundColor: 'rgba(40,167,69,0.1)',
+                    borderColor: 'rgba(40,167,69,1)',
+                    pointRadius: 3,
+                    data: tokenSeries,
+                    yAxisID: 'y-tokens'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    yAxes: [{
+                        ticks: { beginAtZero: true },
+                        position: 'left'
+                    },{
+                        id: 'y-tokens',
+                        position: 'right',
+                        ticks: { beginAtZero: true },
+                        gridLines: { drawOnChartArea: false }
+                    }]
+                },
+                legend: { display: true }
+            }
+        });
+    }
+    {% endif %}
+
+    const convertDateStr = (date) => {
+        const y = date.getFullYear();
+        const m = ('0' + (date.getMonth() + 1)).slice(-2);
+        const d = ('0' + date.getDate()).slice(-2);
+        return `${y}-${m}-${d}`;
+    };
+
+    const term = document.getElementById('logAnalyticsTerm');
+    const startDateInput = document.getElementById('startDateInput');
+    const endDateInput = document.getElementById('endDateInput');
+    const form = document.getElementById('analyticsFilterForm');
+    const promptSelect = document.getElementById('promptSelect');
+    const baseUrl = "{% url 'log_analytics' %}";
+    const setAction = (pid) => {
+        form.action = pid ? `${baseUrl}${pid}/` : baseUrl;
+    };
+    setAction("{{ selected_prompt }}");
+
+    if (form && promptSelect) {
+        form.addEventListener('submit', () => setAction(promptSelect.value));
+    }
+
+    if (term && startDateInput && endDateInput) {
+        const startDate = '{{ start_date|date:"Y-m-d" }}';
+        const endDate = '{{ end_date|date:"Y-m-d" }}';
+        new Litepicker({
+            element: term,
+            startDate: new Date(startDate),
+            endDate: new Date(endDate),
+            singleMode: false,
+            numberOfMonths: 2,
+            numberOfColumns: 2,
+            format: 'YYYY/MM/DD',
+            plugins: ['ranges'],
+            lang: 'ja-JP',
+            setup: (picker) => {
+                picker.on('selected', (date1, date2) => {
+                    startDateInput.value = convertDateStr(date1);
+                    endDateInput.value = convertDateStr(date2);
+                    setAction(promptSelect ? promptSelect.value : "{{ selected_prompt }}");
+                    form.requestSubmit();
+                });
+                const customRanges = {
+                    '今日': [new Date(), new Date()],
+                    '昨日': [new Date(Date.now() - 86400000), new Date(Date.now() - 86400000)],
+                    '過去7日間': [new Date(Date.now() - 6 * 86400000), new Date()],
+                    '過去30日間': [new Date(Date.now() - 29 * 86400000), new Date()],
+                    '今月': [new Date(new Date().getFullYear(), new Date().getMonth(), 1), new Date()],
+                    '先月': [
+                      new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1),
+                      new Date(new Date().getFullYear(), new Date().getMonth(), 0)
+                    ]
+                };
+                picker.options.ranges.customRanges = customRanges;
+                picker.options.ranges.customRangesLabels = Object.keys(customRanges);
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

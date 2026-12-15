@@ -1,0 +1,74 @@
+{% extends 'account/base.html' %}
+{% load socialaccount %}
+{% block title %}ログイン{% endblock %}
+{% block content %}
+<div class="text-center">
+    <h1 class="h4 text-gray-900 mb-4">{{ APP_NAME }} {{ request.host.name|capfirst }}にログイン</h1>
+</div>
+{% for message in messages %}
+<div class="alert {% if message.tags %}alert-{{ message.tags }}{% endif %} alert-dismissible fade show" role="alert">
+    {{ message }}
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+</div>
+{% endfor %}
+{% for error in form.non_field_errors %}
+<div class="alert alert-danger alert-dismissible fade show" role="alert">
+    {{ error }}
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+</div>
+{% endfor %}
+<!-- Login form-->
+<form method="POST" action="{% url 'account_login' %}">
+    {% csrf_token %}
+    <!-- Form Group (email address)-->
+    <div class="mb-3">
+        <label class="text-gray-600 small" for="login">メールアドレス</label>
+        {{ form.login }}
+    </div>
+    <!-- Form Group (password)-->
+    <div class="mb-3">
+        <label class="text-gray-600 small" for="password">パスワード</label>
+        {{ form.password }}
+    </div>
+    <!-- Form Group (forgot password link)-->
+    <div class="mb-3"><a class="small" href="{% url 'account_reset_password' %}">パスワードを忘れた場合</a></div>
+    <!-- Form Group (login box)-->
+    <div class="d-flex align-items-center justify-content-between mb-0">
+        {% if form.remember %}
+        <div class="form-check">
+            {{ form.remember }}
+            <label class="form-check-label" for="{{ form.remember.id_for_label }}">パスワードを記憶する</label>
+        </div>
+        {% endif %}
+        <input type="submit" class="btn btn-primary btn-user btn-block" value="ログイン" />
+    </div>
+    <hr>
+    {# 各ソーシャルログインボタンは、対応するSocialAppがDjango管理画面で設定されている場合のみ表示する。 #}
+    {# {% provider_login_url %}は未設定のプロバイダに対してSocialApp.DoesNotExistを送出するため、 #}
+    {# {% get_providers %}で実際に設定済みのプロバイダのみをループして描画する。 #}
+    {% get_providers as socialaccount_providers %}
+    {% if socialaccount_providers %}
+    <div class="small text-muted mb-2">ソーシャルログインを使用する</div>
+    {% for provider in socialaccount_providers %}
+    {% if provider.id == 'google' %}
+    <a href="{% provider_login_url 'google' %}" class="btn btn-google btn-user btn-block">
+        <i class="fab fa-google fa-fw"></i>　Google
+    </a>
+    {% elif provider.id == 'microsoft' %}
+    <a href="{% provider_login_url 'microsoft' %}" class="btn btn-microsoft btn-user btn-block">
+        <i class="fab fa-microsoft fa-fw"></i>　Microsoft
+    </a>
+    {% elif provider.id == 'openid_connect' %}
+    {# openid_connectは汎用OIDCプロバイダ（Auth0などOpenID Connect対応のIdP）。 #}
+    <a href="{% provider_login_url 'openid_connect' %}" class="btn btn-auth0 btn-user btn-block">
+        <i class="fa fa-sign-in fa-fw"></i>　{{ provider.name }}
+    </a>
+    {% endif %}
+    {% endfor %}
+    {% endif %}
+</form>
+<hr>
+<div class="text-center">
+    <a href="{% url 'account_signup' %}">{{ APP_NAME }}{% if request.host.name == 'apps' %} Apps{% endif %}アカウントを作成する</a>
+</div>
+{% endblock %}

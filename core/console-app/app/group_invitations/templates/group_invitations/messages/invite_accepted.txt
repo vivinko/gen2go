@@ -1,0 +1,4 @@
+{% load i18n %}
+{% autoescape off %}
+{% blocktrans %}{{ email }} への招待を承認しました。{% endblocktrans %}
+{% endautoescape %}

@@ -1,0 +1,118 @@
+{% extends 'core/layout.html' %}
+{% load static %}
+{% load hosts %}
+{% load allauth %}
+{% load util_tags %}
+{% block title %}グループメンバー{% endblock %}
+{% block headertitleicon %}settings{% endblock %}
+{% block headertitle %}グループメンバー{% endblock %}
+{% block content %}
+<!-- Main page content-->
+<div class="container-xl px-4">
+    <nav class="nav nav-borders">
+        {% include 'console/_profile_tabs.html' with current='profile_group_members' %}
+    </nav>
+    <hr class="mt-0 mb-4" />
+    <div class="card mb-3">
+        <div class="card-header">グループメンバーを招待する</div>
+        <div class="card-body">
+            {% if request.user == group_owner %}
+            <form method="POST" action="{{ action_url }}">
+                {% csrf_token %}
+                <div class="row" style="vertical-align: bottom;">
+                    <div class="col-md-7">
+                        <label class="small mb-1" for="{{ form.invitation_user_email.id_for_label }}">{{ form.invitation_user_email.label }} <span class="text-muted">{{ form.invitation_user_email.help_text }}</span></label>
+                        {{ form.invitation_user_email }} {{ form.invitation_user_email.errors }}
+                    </div>
+                    <div class="col-md-4">
+                        <label class="small mb-1" for="{{ form.invitation_user_role.id_for_label }}">{{ form.invitation_user_role.label }} <span class="text-muted">{{ form.invitation_user_role.help_text }}</span></label>
+                        {{ form.invitation_user_role }} {{ form.invitation_user_role.errors }}
+                    </div>
+                    <div class="col-md-1" style="padding-top: 32px;">
+                        <input type="submit" class="btn btn-primary btn-user btn-block" value="招待" />
+                    </div>
+                </div>
+            </form>
+            {% else %}
+            <p>グループメンバーの招待はグループオーナーのみが可能です。</p>
+            {% endif %}
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header">グループメンバー</div>
+        <div class="card-body">
+            <form method="POST" action="{{ action_url }}">
+                {% csrf_token %}
+                <table id="datatablesSimple">
+                    <thead>
+                        <tr>
+                            <th>名前</th>
+                            <th>メールアドレス</th>
+                            <th>権限</th>
+                            <th data-sortable="false">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for member in formset %}
+                        <tr>
+                            <td>{{ member.id }} {{ member.type }}
+                                {{ member.name.value }}
+                                {% if member.type.value == 'invitee' %}
+                                <span class="badge bg-secondary">招待承認待ち</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ member.email.value }}</td>
+                            <td>
+                                {% if member.type.value == 'owner' %}
+                                    オーナー
+                                {% else %}
+                                    {% if request.user == group_owner %}
+                                        {{ member.role }}
+                                    {% else %}
+                                        {{ member.role.value|get_choiced_name:roles }}
+                                    {% endif %}
+                                {% endif %}
+                            </td>
+                            <td>
+                            {% if request.user == group_owner %}
+                                {% if member.type.value == 'member' %}
+                                <a href="javascript:void(0)" onclick="removeUserFromGroup('{{ member.email.value }}', 'member')" class="text-dark" title="グループから削除"><i data-feather="user-minus"></i></a>
+                                {% elif member.type.value == 'invitee' %}
+                                <a href="javascript:void(0)" onclick="removeUserFromGroup('{{ member.email.value }}', 'invitee')" class="text-dark" title="招待を取り消し"><i data-feather="trash-2"></i></a>
+                                {% endif %}
+                            {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% if request.user == group_owner %}
+                    {{ formset.management_form }}
+                    <input type="submit" class="btn btn-primary btn-user btn-block" value="保存" />
+                {% endif %}
+            </form>
+        </div>
+    </div>
+</div>
+<form action="{% url 'remove_user_from_group' %}" method="POST" id="removeUserFromGroup">
+    {% csrf_token %}
+    <input type="hidden" name="email" id="removeUserFromGroupEmail">
+    <input type="hidden" name="user_type" id="removeUserFromGroupType">
+</form>
+<script>
+const removeUserFromGroup = (removeUserEmail, removeUserType) => {
+    let message = `ユーザー ${removeUserEmail} をグループから削除します。宜しいですか？`;
+    if (removeUserType === 'invitee') {
+        message = `${removeUserEmail} への招待を取り消します。宜しいですか？`;
+    }
+    if (confirm(message)) {
+        const form = document.querySelector('#removeUserFromGroup');
+        const email = document.querySelector('#removeUserFromGroupEmail');
+        email.value = removeUserEmail;
+        const userType = document.querySelector('#removeUserFromGroupType');
+        userType.value = removeUserType;
+        form.submit();
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,164 @@
+{% extends 'core/layout.html' %}
+{% load static %}
+{% load util_tags %}
+{% block title %}ナレッジストア{% endblock %}
+{% block headertitleicon %}book{% endblock %}
+{% block headertitle %}ナレッジストア{% endblock %}
+{% block content %}
+<div class="container-fluid px-4">
+    {% if doc %}
+    <nav class="nav nav-borders">
+        <a class="nav-link active" href="javascript:void(0);">ナレッジ</a>
+        {% if current_group_config.experimental_mode == '1' %}
+        {% if doc.source_type == 'SITEMAP' or doc.source_type == 'URL' %}
+        <a class="nav-link" href="{% url 'knowledge_document_batch_job' knowledge_store.identifier doc.identifier %}">自動実行</a>
+        {% endif %}
+        {% endif %}
+    </nav>
+    <hr class="mt-0 mb-4" />
+    {% endif %}
+    {% if form.file %}
+    <form method="POST" enctype="multipart/form-data">
+    {% else %}
+    <form method="POST">
+    {% endif %}
+        {% csrf_token %}
+        <div class="row gx-4">
+            <div class="col-lg-9">
+                <div class="card mb-4">
+                    <div class="card-header">{{ source_type }}</div>
+                    <div class="card-body">
+                        <input type="hidden" name="{{ form.status.name }}" value="{{ form.status.value }}">
+                        {% if mode == 'create' %}
+                        <input type="hidden" name="{{ form.source_type.name }}" value="{{ form.source_type.value }}">
+                        {% endif %}
+                        {% if mode == 'update' %}
+                        <div class="mb-3">
+                            <label class="small mb-1" for="{{ form.source_type.id_for_label }}">{{ form.source_type.label }} <span class="text-muted">{{ form.source_type.help_text }}</span></label>
+                            {{ form.source_type }} <div>{{ form.source_type.errors }}</div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="small mb-1" for="doc_title">タイトル</label>
+                            <input type="text" id="doc_title" class="form-control" readonly="readonly" value="{{ doc.get_title }}">
+                        </div>
+                        <div class="mb-3">
+                            <label class="small mb-1">{{ form.identifier.label }}</label>
+                            {{ form.identifier }}
+                        </div>
+                        <div class="mb-3">
+                            <label class="small mb-1">{{ form.status.label }}</label>
+                            {{ form.status.value|badge }}
+                        </div>
+                        {% endif %}
+                        {% if form.status.value == 'ERROR' %}
+                        <div class="mb-3">
+                            <label class="small mb-1">{{ form.indexer_last_error.label }}</label>
+                            {{ form.indexer_last_error }}
+                        </div>
+                        {% endif %}
+                        {% if form.source_type.value == 'TEXT' %}
+                        <div class="mb-3">
+                            <label class="small mb-1" for="{{ form.text_source.id_for_label }}">{{ form.text_source.label }} <span class="text-muted">{{ form.text_source.help_text }}</span></label>
+                            {{ form.text_source }} <div>{{ form.text_source.errors }}</div>
+                        </div>
+                        {% endif %}
+                        {% if form.source_type.value == 'URL' %}
+                        <div class="mb-3">
+                            <label class="small mb-1" for="{{ form.status.id_for_label }}">{{ form.source.label }} <span class="text-muted">{{ form.source.help_text }}</span></label>
+                            {{ form.source }} <div>{{ form.source.errors }}</div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="small mb-1" for="{{ form.text_source.id_for_label }}">取得したテキスト <span class="text-muted">{{ form.text_source.help_text }}</span></label>
+                            <textarea class="form-control" id="{{ form.text_source.id_for_label }}" rows="10" readonly="readonly">{{ form.text_source.value }}</textarea>
+                        </div>
+                        {% endif %}
+                        {% if form.source_type.value == 'SITEMAP' %}
+                        <div class="mb-3">
+                            <label class="small mb-1" for="{{ form.source.id_for_label }}">{{ form.source.label }} <span class="text-muted">{{ form.source.help_text }}</span></label>
+                            {{ form.source }} <div>{{ form.source.errors }}</div>
+                        </div>
+                        {% endif %}
+                        {% if form.urls %}
+                        <div class="mb-3">
+                            <label class="small mb-1" for="{{ form.urls.id_for_label }}">{{ form.urls.label }} <span class="text-muted">{{ form.urls.help_text }}</span></label>
+                            {{ form.urls }} <div>{{ form.urls.errors }}</div>
+                        </div>
+                        {% endif %}
+                        {% if form.file %}
+                        <div class="mb-3">
+                            <label class="small mb-1" for="{{ form.file.id_for_label }}">{{ form.file.label }} <span class="text-muted">{{ form.file.help_text }}</span></label>
+                            <input type="file" name="{{ form.file.name }}" class="form-control" id="{{ form.file.id_for_label }}"{%if mode == 'create' %} multiple="multiple"{% endif %}>
+                            <div>{{ form.file.errors }}</div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% if source_type == 'SITEMAP' %}
+                <div class="card mb-4">
+                    <div class="card-header">Webページ一覧</div>
+                    <div class="card-body">
+                        <table id="datatablesSimple">
+                            <thead>
+                                <tr>
+                                    <th>結果</th>
+                                    <th>URL</th>
+                                    <th>タイトル</th>
+                                    <th>エラー</th>
+                                </tr>
+                            </thead>
+                            <tfoot>
+                                <tr>
+                                    <th>結果</th>
+                                    <th>URL</th>
+                                    <th>タイトル</th>
+                                    <th>エラー</th>
+                                </tr>
+                            </tfoot>
+                            <tbody>
+                            {% for result in store_results %}
+                                <tr>
+                                    <td>{{ result.0|badge }}</td>
+                                    <td>{{ result.1 }}</td>
+                                    <td>{{ result.2 }}</td>
+                                    <td>{{ result.3 }}</td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            <div class="col-lg-3">
+                <div class="card card-header-actions">
+                    <div class="card-header">操作</div>
+                    <div class="card-body">
+                        <div class="d-grid mb-3">
+                            <button class="fw-500 btn btn-primary" type="submit">保存</button>
+                        </div>
+                        {% if mode == 'update' %}
+                        {% if doc.source_type == 'FILE' or doc.source_type == 'IMAGE_DOC' or doc.source_type == 'CSV' %}
+                        <div class="d-grid mb-3">
+                            <a href="{% url 'knowledge_document_download' knowledge_store.identifier doc.identifier %}" class="fw-500 btn btn-light">文書ダウンロード</a>
+                        </div>
+                        {% endif %}
+                        {% endif %}
+                        {% if current_group_config.experimental_mode == '1' and mode == 'update' %}
+                        <hr class="my-0 mb-3" />
+                        <div class="d-grid mb-3">
+                            <a href="{% url 'knowledge_document_rerun_job' knowledge_store.identifier doc.identifier %}" class="fw-500 btn btn-light">学習ジョブ再実行</a>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}
+{% block headerright %}
+<a class="btn btn-sm btn-light text-primary" href="{% url 'knowledge_store_update' knowledge_store.identifier %}">
+    <i class="me-1" data-feather="arrow-left"></i>
+    ナレッジストア（{{ knowledge_store.name }}）に戻る
+</a>
+{% endblock %}

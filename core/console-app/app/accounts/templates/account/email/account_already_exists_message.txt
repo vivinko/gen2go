@@ -1,0 +1,13 @@
+{% extends "account/email/base_message.txt" %}
+{% load i18n %}
+
+{% block content %}{% autoescape off %}{% blocktrans %}
+このメールを受信しているのは、あなたまたは他の誰かが、
+以下のメールアドレスを使用してアカウントにサインアップしようとしたためです。
+
+{{ email }}
+
+しかし、そのメールアドレスを使用したアカウントはすでに存在しています。 
+パスワードをお忘れの場合は、パスワードの再発行手続きを行ってください。
+
+{{ password_reset_url }}{% endblocktrans %}{% endautoescape %}{% endblock content %}

@@ -1,0 +1,10 @@
+{% load hosts %}
+<div class="sb-sidenav-menu-heading">一般</div>
+<a class="nav-link" href="{% host_url 'index' host request.host.name %}">
+    <div class="sb-nav-link-icon"><i data-feather="home"></i></div>
+    ホーム
+</a>
+<a class="nav-link" href="{% host_url 'profile_settings' host request.host.name %}">
+    <div class="sb-nav-link-icon"><i data-feather="settings"></i></div>
+    アカウント設定
+</a>

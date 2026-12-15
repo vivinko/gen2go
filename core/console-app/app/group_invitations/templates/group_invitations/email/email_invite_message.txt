@@ -1,0 +1,12 @@
+{% load i18n brand %}{% brand_settings as b %}{% with app_name=b.APP_NAME %}
+{% autoescape off %}
+{% blocktrans %}
+
+{{ app_name }}のユーザー {{ inviter_name }} が、グループ {{ group_name }} に招待するために、
+あなたのメールアドレス {{ email }} を指定したため、このメールを受信しています。
+
+招待を受けてグループに参加するには、下記のリンクをクリックしてください。
+
+{{ invite_url }}
+{% endblocktrans %}
+{% endautoescape %}{% endwith %}

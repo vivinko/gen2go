@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gen2go-platform"
+version = "0.1.0"
+description = "Gen2Go services shared infrastructure abstraction layer (ObjectStorage / Queue / KVStore / Secrets-Config)"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Proprietary" }
+
+# 実体を持つ依存はここには書かない。各サービスのrequirements.txtが
+# boto3/SQLAlchemy等の具体的なバージョンを既に固定しているため、
+# platformパッケージ側で別バージョンを要求すると衝突する。
+# 型ヒント目的の参照のみ許可する（実際の import は呼び出し側の
+# インストール済みパッケージに委ねる）。
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+    # boto3/botocore/sqlalchemy/langchain-core/langchain-community は実行時には
+    # 各サービスのrequirements.txt側でバージョン固定されるため実行時依存には
+    # 含めないが（上記コメント参照）、platform単体でテストを回すには
+    # ここで用意する必要がある。
+    "boto3",
+    "sqlalchemy",
+    "langchain-core",
+    "langchain-community",
+]
+
+[tool.setuptools.packages.find]
+include = ["gen2go_platform*"]

@@ -1,0 +1,2 @@
+{# 利用規約・プライバシーポリシーへのリンク。設定されているものだけを「と」でつなぐ。 #}
+{% if TERMS_OF_SERVICE_URL %}<a href="{{ TERMS_OF_SERVICE_URL }}">利用規約</a>{% endif %}{% if TERMS_OF_SERVICE_URL and PRIVACY_POLICY_URL %}と{% endif %}{% if PRIVACY_POLICY_URL %}<a href="{{ PRIVACY_POLICY_URL }}">プライバシーポリシー</a>{% endif %}

@@ -1,0 +1,16 @@
+Gen2Go
+Copyright 2026 VIVINKO Inc.
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes the following third-party software:
+
+- SB Admin v7.0.7 (https://github.com/StartBootstrap/startbootstrap-sb-admin)
+  Copyright 2013-2023 Start Bootstrap LLC
+  Licensed under the MIT License.
+  Location: core/console-app/app/core/static/core/vendor/sb-admin/
+
+- Bootstrap v5.2.3 (https://getbootstrap.com/), bundled in the SB Admin stylesheet
+  Copyright 2011-2022 The Bootstrap Authors
+  Copyright 2011-2022 Twitter, Inc.
+  Licensed under the MIT License.

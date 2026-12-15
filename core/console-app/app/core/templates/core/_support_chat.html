@@ -1,0 +1,12 @@
+{# コンソール右下のサポートチャット。SUPPORT_CHAT_PROMPT_IDENTIFIERを設定したときだけ、呼び出し元がincludeする。 #}
+<script src="{{ CHAT_WIDGET_BASE_URL }}/js/gen2go-chat.js"></script>
+<script>
+    gen2goChat({
+        endpoint: '{{ API_ROOT }}',
+        consoleRoot: '{{ CONSOLE_ROOT }}',
+        identifier: "{{ SUPPORT_CHAT_PROMPT_IDENTIFIER }}",
+        layoutMode: "popup",
+        title: "{{ APP_NAME|escapejs }} サポートチャット", // チャット画面に表示するタイトル
+        welcomeMessage: 'こんにちは。なんでも質問してください。' // チャット画面に表示する最初のメッセージ
+    });
+</script>

@@ -1,0 +1,43 @@
+{% extends 'core/layout.html' %}
+{% load static %}
+{% load util_tags %}
+{% block title %}マルチチャット{% endblock %}
+{% block headertitleicon %}message-square{% endblock %}
+{% block headertitle %}マルチチャット{% endblock %}
+{% block content %}
+<div id="chat" style="margin-top: -1.5em; height: calc(100vh - 200px);">
+</div>
+<script src="{{ CHAT_WIDGET_BASE_URL }}/js/gen2go-chat.js"></script>
+<script>
+window.addEventListener('DOMContentLoaded', event => {
+    const selected_identifiers = JSON.parse('{{ selected_identifiers | safe }}')
+    const changeChat = () => {
+        document.querySelector('#chat').innerHTML = ''
+        gen2goChat({
+            endpoint: '{{ API_ROOT }}',
+            consoleRoot: '{{ CONSOLE_ROOT }}',
+            identifiers: selected_identifiers,
+            layoutMode: 'fullscreen',
+            enableAttachment: eval('{% if enable_attachment %}true{% else %}false{% endif %}'),
+            enablePdf: eval('{% if enable_pdf %}true{% else %}false{% endif %}'),
+            sidebar: false,
+            target: '#chat',
+            title: '{{ title }}',
+            welcomeMessage: 'なんでもご質問ください。',
+            userKey: '{{ user_hash }}',
+            debug: eval('{% if debug %}true{% else %}false{% endif %}'),
+        });    
+    }
+    changeChat()
+})
+</script>    
+{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ CHAT_WIDGET_BASE_URL }}/css/gen2go-chat.css">
+{% endblock %}
+{% block headerright %}
+<a class="btn btn-sm btn-light text-primary" href="{% url 'multi_chat' %}">
+    <i class="me-1" data-feather="arrow-left"></i>
+    プロンプト選択に戻る
+</a>
+{% endblock %}

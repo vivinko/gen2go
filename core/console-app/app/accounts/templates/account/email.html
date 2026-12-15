@@ -1,0 +1,67 @@
+{% extends 'core/layout.html' %}
+{% load static %}
+{% load hosts %}
+{% load allauth %}
+{% block title %}メールアドレスの管理{% endblock %}
+{% block headertitleicon %}settings{% endblock %}
+{% block headertitle %}メールアドレスの管理{% endblock %}
+{% block content %}
+<!-- Main page content-->
+<div class="container-xl px-4">
+    <nav class="nav nav-borders">
+        {% include 'console/_profile_tabs.html' with current='profile_settings' %}
+    </nav>
+    <hr class="mt-0 mb-4" />
+    <div class="card mb-3">
+        <div class="card-header">登録済みメールアドレス</div>
+        <div class="card-body">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>メールアドレス</th>
+                        <th>プライマリ</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for emailaddress in emailaddresses %}
+                    <tr>
+                        <td>{{ emailaddress.email }}</td>
+                        <td>{% if emailaddress.primary %}○{% else %}&nbsp;{% endif %}</td>
+                        <td>
+                        {% if emailaddress.primary %}
+                            &nbsp;
+                        {% else %}
+                            <form method="post" action="{% url 'account_email' %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="email" value="{{ emailaddress.email }}">
+                                {% if emailaddress.verified %}
+                                <button type="submit" class="btn btn-sm btn-primary" name="action_primary">プライマリにする</button>
+                                {% else %}
+                                <button type="submit" class="btn btn-sm btn-secondary" name="action_send">確認メールを再送する</button>
+                                {% endif %}
+                                <button type="submit" class="btn btn-sm btn-danger" name="action_remove">削除する</button>
+                            </form>                        
+                        {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}    
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header">メールアドレスの追加</div>
+        <div class="card-body">
+            <form method="post" action="{% url 'account_email' %}">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="small mb-1" for="email">メールアドレス</label>
+                    <input class="form-control" id="email" name="email" type="email" />
+                </div>
+                <button class="btn btn-primary" name="action_add" type="submit">追加</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

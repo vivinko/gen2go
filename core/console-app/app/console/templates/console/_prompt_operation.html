@@ -1,0 +1,39 @@
+{% if prompt %}
+<div class="d-grid mb-3">
+    <button type="button" class="fw-500 btn btn-secondary" data-bs-toggle="modal" data-bs-target="#previewModal">
+        プレビュー
+    </button>
+</div>
+<hr class="my-0 mb-3" />
+{% if prompt.use_chat %}
+<div class="d-grid mb-3">
+    <a class="fw-500 btn btn-light" href="{% url 'chat_index_prompt' prompt.identifier %}">ナレッジチャット</a>
+</div>
+{% endif %}
+{% if prompt.use_ai_app %}
+<div class="d-grid mb-3">
+    <a class="fw-500 btn btn-light" href="{% url 'ai_app_run' prompt.identifier %}">AIアプリ</a>
+</div>
+{% endif %}
+{% if prompt.knowledge_store %}
+<div class="d-grid mb-3">
+    <a class="fw-500 btn btn-light" href="{% url 'knowledge_store_update' prompt.knowledge_store.identifier %}">ナレッジストア</a>
+</div>
+{% endif %}
+<div class="d-grid mb-3">
+    <a class="fw-500 btn btn-light" href="{% url 'log_prompt_index' prompt.identifier %}">生成ログ</a>
+</div>
+{% if prompt.use_chat %}
+<div class="d-grid mb-3">
+    <a class="fw-500 btn btn-light" href="{% url 'chat_log_index' prompt.identifier %}">チャットログ</a>
+</div>
+{% endif %}
+{% if prompt.use_chat and prompt.use_chat_analytics %}
+<div class="d-grid mb-3">
+    <a class="fw-500 btn btn-light" href="{% url 'log_analytics_prompt' prompt.identifier %}">チャットログ分析</a>
+</div>
+{% endif %}
+<div class="d-grid">
+    <a class="fw-500 btn btn-light" href="{% url 'usage_prompt_index' prompt.identifier %}">使用量</a>
+</div>
+{% endif %}

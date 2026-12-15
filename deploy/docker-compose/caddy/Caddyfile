@@ -1,0 +1,32 @@
+# Gen2Go のリバースプロキシ設定（docker-compose.yml の caddy サービスが使う）。
+#
+# GEN2GO_DOMAIN（.env）に設定したドメインの3つのホスト名を受けて、各サービスへ転送する。
+# 3つのホスト名がDNSでこのサーバーを指し、80/443番に外から届けば、
+# Let's Encrypt の証明書を自動で取得・更新する。
+#
+#   console.<ドメイン>  管理画面（console-app）
+#   apps.<ドメイン>     利用者向け画面（console-app）
+#   api.<ドメイン>      API（api）。/chat-widget/ 以下はチャットウィジェットの静的ファイル（chat-widget）
+
+console.{$GEN2GO_DOMAIN}, apps.{$GEN2GO_DOMAIN} {
+	encode gzip
+	reverse_proxy console-app:8080
+}
+
+api.{$GEN2GO_DOMAIN} {
+	encode gzip
+
+	# チャットウィジェットのJS・CSS・フォント。ほかのサイトに埋め込んで読み込むため、
+	# どのオリジンからでも読めるようにする。
+	handle_path /chat-widget/* {
+		header Access-Control-Allow-Origin *
+		reverse_proxy chat-widget:80
+	}
+
+	handle {
+		# チャットの応答はストリーミングで返すため、バッファリングしない
+		reverse_proxy api:8080 {
+			flush_interval -1
+		}
+	}
+}

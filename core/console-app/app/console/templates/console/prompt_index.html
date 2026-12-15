@@ -1,0 +1,95 @@
+{% extends 'core/layout.html' %}
+{% load static %}
+{% load util_tags %}
+{% block title %}プロンプト{% endblock %}
+{% block headertitleicon %}zap{% endblock %}
+{% block headertitle %}プロンプト{% endblock %}
+{% block content %}
+<div class="container-xl px-4">
+    <div class="card mb-4">
+        <div class="card-header">プロンプト</div>
+        <div class="card-body">
+            {% if object_list|length == 0 %}
+            <div class="alert alert-info" role="alert">
+                まだプロンプトがありません。テンプレートから作成できます。
+                　
+                <a class="btn btn-sm btn-primary" href="{% url 'prompt_template' %}">テンプレートから作成</a>
+            </div>
+            {% endif %}
+            <table id="datatablesSimple">
+                <thead>
+                    <tr>
+                        <th>プロンプト名</th>
+                        <th>使用モデル</th>
+                        <th>ナレッジストア</th>
+                        {% if current_group.pk == 2 %}
+                        <th>テンプレート</th>
+                        {% endif %}
+                        <th data-sortable="false">操作</th>
+                    </tr>
+                </thead>
+                <tfoot>
+                    <tr>
+                        <th>プロンプト名</th>
+                        <th>使用モデル</th>
+                        <th>ナレッジストア</th>
+                        {% if current_group.pk == 2 %}
+                        <th>テンプレート</th>
+                        {% endif %}
+                        <th data-sortable="false">操作</th>
+                    </tr>
+                </tfoot>
+                <tbody>
+                {% for prompt in object_list %}
+                    <tr>
+                        <td><a href="{% url 'prompt_update' prompt.identifier %}">{{ prompt.name }}</a></td>
+                        <td>{{ prompt.use_model.name }}</td>
+                        <td>{{ prompt.knowledge_store.name }}</td>
+                        {% if current_group.pk == 2 %}
+                        <td>{% if prompt.is_template %}<i class="fas fa-check text-green"></i>{% else %}<i class="fas fa-xmark text-red"></i>{% endif %}</td>
+                        {% endif %}
+                        <td>
+                            <a href="javascript:void(0)" onclick="copyPrompt('{{ prompt.identifier }}')" class="text-dark" title="複製"><i data-feather="copy"></i></a>
+                            {% if prompt.use_chat or prompt.use_ai_app %}
+                            <a href="{% url 'chat_log_index' prompt.identifier %}" class="text-dark" title="チャットログ"><i data-feather="archive"></i></a>
+                            {% else %}
+                            <a href="{% url 'log_prompt_index' prompt.identifier %}" class="text-dark" title="生成ログ"><i data-feather="archive"></i></a>
+                            {% endif %}
+                            {% if prompt.use_chat and prompt.use_chat_analytics %}
+                            <a href="{% url 'log_analytics_prompt' prompt.identifier %}" class="text-dark" title="チャットログ分析"><i data-feather="activity"></i></a>
+                            {% endif %}
+                            <a href="{% url 'usage_prompt_index' prompt.identifier %}" class="text-dark" title="使用量"><i data-feather="bar-chart"></i></a>
+                            {% if prompt.use_chat %}
+                            <a href="{% url 'chat_index_prompt' prompt.identifier %}" class="text-dark" title="ナレッジチャット"><i data-feather="message-circle"></i></a>
+                            {% endif %}
+                            {% if prompt.use_ai_app %}
+                            <a href="{% url 'ai_app_run' prompt.identifier %}" class="text-dark" title="AIアプリ"><i data-feather="box"></i></a>
+                            {% endif %}
+                            <a href="javascript:void(0)" onclick="deletePrompt('{{ prompt.identifier }}')" class="text-dark" title="削除"><i data-feather="trash"></i></a>
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<script>
+const copyPrompt = (identifier) => {
+    if (confirm('プロンプトを複製します。宜しいですか？')) {
+        window.location.href=`/prompt/copy/${identifier}`;
+    }
+}
+const deletePrompt = (identifier) => {
+    if (confirm('プロンプトを削除します。宜しいですか？')) {
+        window.location.href=`/prompt/delete/${identifier}`;
+    }
+}
+</script>
+{% endblock %}
+{% block headerright %}
+<a class="btn btn-sm btn-light text-primary" href="{% url 'prompt_create' %}">
+    <i class="me-1" data-feather="plus"></i>
+    プロンプトを追加
+</a>
+{% endblock %}

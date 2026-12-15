@@ -1,0 +1,122 @@
+{% extends 'account/base.html' %}
+{% load socialaccount %}
+{% block title %}アカウント作成{% endblock %}
+{% block content %}
+<main>
+<div class="p-5 text-center">
+    <div class="h3 fw-light mb-3">{{ APP_NAME }}{% if request.host.name == 'apps' %} Apps{% endif %}アカウントを作成</div>
+    {% if request.host.name == 'apps' %}
+    <div class="alert alert-info">{{ APP_NAME }} Appsアカウントは、他の{{ APP_NAME }}アカウントから招待を受けて使用する場合のアカウントです。通常の{{ APP_NAME }}アカウントとは異なります。</div>
+    {% endif %}
+    {# 各ソーシャルログインボタンは、対応するSocialAppがDjango管理画面で設定されている場合のみ表示する。 #}
+    {# {% provider_login_url %}は未設定のプロバイダに対してSocialApp.DoesNotExistを送出するため、 #}
+    {# {% get_providers %}で実際に設定済みのプロバイダのみをループして描画する。 #}
+    {% get_providers as socialaccount_providers %}
+    {% if socialaccount_providers %}
+    <div class="small text-muted mb-2">ソーシャルログインを使用する</div>
+    <!-- Social registration links-->
+    {% for provider in socialaccount_providers %}
+    {% if provider.id == 'google' %}
+    <a href="{% provider_login_url 'google' %}" class="btn btn-google btn-user btn-block">
+        <i class="fab fa-google fa-fw"></i>　Google
+    </a>
+    {% elif provider.id == 'microsoft' %}
+    <a href="{% provider_login_url 'microsoft' %}" class="btn btn-microsoft btn-user btn-block">
+        <i class="fab fa-microsoft fa-fw"></i>　Microsoft
+    </a>
+    {% elif provider.id == 'openid_connect' %}
+    {# openid_connectは汎用OIDCプロバイダ（Auth0などOpenID Connect対応のIdP）。 #}
+    <a href="{% provider_login_url 'openid_connect' %}" class="btn btn-auth0 btn-user btn-block">
+        <i class="fa fa-sign-in fa-fw"></i>　{{ provider.name }}
+    </a>
+    {% endif %}
+    {% endfor %}
+    {% endif %}
+</div>
+<hr class="my-0 mb-3" />
+<div class="p-2">
+    <div class="text-center small text-muted mb-4">または下記に入力する</div>
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert {% if message.tags %}alert-{{ message.tags }}{% endif %}" role="alert">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+    {% for field in form %}
+        {% if field.errors %}
+            <div class="alert alert-danger" role="alert">{{ field.errors }}</div>
+        {% endif %}
+    {% endfor %}
+    <!-- Login form-->
+    <form method="POST" action="{% url 'account_signup' %}">
+        {% csrf_token %}
+        <!-- Form Row-->
+        <div class="row gx-3">
+            <div class="col-md-6">
+                <!-- Form Group (first name)-->
+                <div class="mb-3">
+                    <label class="text-gray-600 small" for="last_name">姓</label>
+                    {{ form.last_name }}
+                </div>
+            </div>
+            <div class="col-md-6">
+                <!-- Form Group (last name)-->
+                <div class="mb-3">
+                    <label class="text-gray-600 small" for="first_name">名</label>
+                    {{ form.first_name }}
+                </div>
+            </div>
+        </div>
+        <!-- Form Group (email address)-->
+        <div class="mb-3">
+            <label class="text-gray-600 small" for="email">メールアドレス</label>
+            {{ form.email }}
+        </div>
+        <!-- Form Row-->
+        <div class="row gx-3">
+            <div class="col-md-6">
+                <!-- Form Group (choose password)-->
+                <div class="mb-3">
+                    <label class="text-gray-600 small" for="password1">パスワード</label>
+                    {{ form.password1 }}
+                </div>
+            </div>
+            <div class="col-md-6">
+                <!-- Form Group (confirm password)-->
+                <div class="mb-3">
+                    <label class="text-gray-600 small" for="confirmPasswordExample">パスワード（確認）</label>
+                    {{ form.password2 }}
+                </div>
+            </div>
+        </div>
+        <div class="mb-3">
+            <div class="text-muted">{{ form.password1.help_text }}</div>
+            <div class="text-muted">{{ form.password2.help_text }}</div>
+        </div>
+        {% if TERMS_OF_SERVICE_URL or PRIVACY_POLICY_URL %}
+        <!-- Form Group (form submission)-->
+        <div class="d-flex align-items-center justify-content-between mb-3">
+            <div class="form-check">
+                <input class="form-check-input" id="checkTerms" type="checkbox" value="" required />
+                <label class="form-check-label" for="checkTerms">
+                    {% include 'core/_terms_links.html' %}に同意する
+                </label>
+            </div>
+        </div>
+        {% endif %}
+        {% if form.captcha %}
+        {{ form.captcha }}
+        {{ form.captcha.errors }}
+        {% endif %}
+        <div class="mb-3" style="text-align: right;">
+            <input type="submit" class="btn btn-primary btn-user btn-block" value="アカウントを作成する" />
+        </div>
+    </form>
+</div>
+<hr class="my-0" />
+<div class="px-5 py-4">
+    <div class="small text-center">
+        アカウント作成済みの場合は...
+        <a href="{% url 'account_login' %}">ログイン</a>
+    </div>
+</div>
+{% endblock %}

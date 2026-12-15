@@ -1,0 +1,119 @@
+$default-bg-color: #fff;
+@import '/node_modules/@chatscope/chat-ui-kit-styles/themes/default/main';
+
+$fa-font-path: '/node_modules/@fortawesome/fontawesome-free/webfonts';
+@import '/node_modules/@fortawesome/fontawesome-free/scss/fontawesome';
+@import '/node_modules/@fortawesome/fontawesome-free/scss/regular';
+
+@import '/node_modules/highlight.js/styles/github-dark.css';
+
+#gen2go-chat-container.popup {
+    transition: opacity 1s ease;
+    opacity: 0;
+}
+#gen2go-chat-container.popup.show {
+    opacity: 1;
+}
+
+.cs-chat-container {
+    font-size: 12pt;
+    .cs-message {
+        .cs-message__html-content {
+            white-space: normal;
+            p {
+                margin: 0.5rem;
+            }
+            pre.hljs {
+                white-space: pre-wrap;
+                overflow-x: auto;
+                padding: 8px;
+            }
+            p.context_title {
+                margin: 1.5em auto 0.5em auto;
+                font-weight: bold;
+            }
+            ol.context_docs {
+                margin: 0;
+                padding-left: 0;
+                li {
+                    display: inline-block;
+                    margin-right: 1.5em;
+                }
+            }
+        }
+    
+        .cs-message-input__content-editor {
+            img {
+                height: 25px;
+                margin-right: 3px;
+                margin-left: 3px;
+                vertical-align: middle;
+            }
+        } 
+        .cs-message__content-wrapper {
+            img {
+                width: 100%;
+                margin-top: 8px;
+                margin-bottom: 4px;
+            }
+
+            .cs-message__header {
+                .cs-message__sender-name {
+                    display: block;
+                }
+            }
+        }
+    }
+    
+    .cs-input-toolbox {
+        justify-content: left;
+        padding-left: 1em;
+        .attached-button {
+            font-size: 11pt;
+        }
+    }
+}
+
+.ai-model-badge {
+    display: inline-block;
+    background-color: #eee;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-size: 0.8em;
+    margin-left: 8px;
+    color: #333;
+}
+.ai-model-badge.OPENAI, .ai-model-badge.OPENAI_REASONING {
+    background-color: #e0f2ff;
+    border-color: #90caf9;
+    color: #0d47a1;
+}
+.ai-model-badge.AZURE_OPENAI {
+    background-color: #f3e5f5;
+    border-color: #ce93d8;
+    color: #4a148c;
+}
+.ai-model-badge.GOOGLE {
+    background-color: #fff8e1;
+    border-color: #ffe082;
+    color: #ff6f00;
+}
+.ai-model-badge.AUTHROPIC {
+    background-color: #e1f5fe;
+    border-color: #81d4fa;
+    color: #01579b;
+}
+
+.ch-action-select {
+    background-color: #f5f5f5;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-size: 0.9em;
+    color: #333;
+    cursor: pointer;
+    &:hover {
+        background-color: #e0e0e0;
+    }
+}

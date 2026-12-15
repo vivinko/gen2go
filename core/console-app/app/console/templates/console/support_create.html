@@ -1,0 +1,26 @@
+{% extends 'core/layout.html' %}
+{% load static %}
+{% block title %}サポートへのお問い合わせ{% endblock %}
+{% block headertitleicon %}help-circle{% endblock %}
+{% block headertitle %}サポートへのお問い合わせ{% endblock %}
+{% block content %}
+<!-- Main page content-->
+<div class="container-xl px-4 mt-4">
+    <div class="row">
+        <div class="card mb-4">
+            <div class="card-body">
+                <form method="POST">
+                    {% csrf_token %}
+                    {% for field in form %}
+                    <div class="mb-3">
+                        <label class="small mb-1" for="{{ field.id_for_label }}">{{ field.label }} <span class="text-muted">{{ field.help_text }}</span></label>
+                        {{ field }} {{ field.errors }}
+                    </div>
+                    {% endfor %}
+                    <button class="btn btn-primary" type="submit">送信</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

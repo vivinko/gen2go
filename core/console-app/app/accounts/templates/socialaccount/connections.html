@@ -1,0 +1,74 @@
+{% extends 'core/layout.html' %}
+{% load static %}
+{% load hosts %}
+{% load allauth %}
+{% block title %}ソーシャルアカウント接続{% endblock %}
+{% block headertitleicon %}settings{% endblock %}
+{% block headertitle %}ソーシャルアカウント接続{% endblock %}
+{% block content %}
+<!-- Main page content-->
+<div class="container-xl px-4">
+    <nav class="nav nav-borders">
+        {% include 'console/_profile_tabs.html' with current='socialaccount_connections' %}
+    </nav>
+    <hr class="mt-0 mb-4" />
+    <div class="card mb-3">
+        <div class="card-header">ソーシャルアカウント</div>
+        <div class="card-body">
+            {% if form.accounts %}
+            <p>
+                以下のサードパーティアカウントを使用してアカウントにサインインできます。
+            </p>
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>ソーシャルアカウント名</th>
+                        <th>ソーシャルサービス</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for acc in form.fields.account.choices %}
+                    <tr>
+                        {% with account=acc.0.instance.get_provider_account %}
+                        {% setvar radio_id %}
+                            id_account_{{ account.account.pk }}
+                        {% endsetvar %}
+                        {% setvar tags %}
+                            socialaccount,{{ account.account.provider }}
+                        {% endsetvar %}
+                        <td>
+                            {{ account }}
+                        </td>
+                        <td>
+                            {{ account.get_brand.name }}
+                        </td>
+                        <td>
+                            <form method="post" action="{% url 'socialaccount_connections' %}" style="display: inline;">
+                                {% csrf_token %}
+                                <input type="hidden" name="account" value="{{ account.account.pk }}">
+                                <button type="submit" class="btn btn-danger btn-sm" name="action" value="disconnect">切断</button>
+                            </form>
+                        </td>
+                        {% endwith %}
+                    </tr>
+                    {% endfor %}    
+                </tbody>
+            </table>
+            {% else %}
+                <p>現在、このアカウントに接続されているソーシャルネットワークのアカウントはありません。</p>
+            {% endif %}
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header">ソーシャルアカウントの追加</div>
+        <div class="card-body">
+            <p>
+                アカウントにサインインできるサードパーティアカウントを追加します。
+            </p>
+            {% include "socialaccount/snippets/provider_list.html" with process="connect" %}
+            {% include "socialaccount/snippets/login_extra.html" %}
+        </div>
+    </div>
+</div>
+{% endblock %}

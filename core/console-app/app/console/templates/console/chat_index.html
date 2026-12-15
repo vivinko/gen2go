@@ -1,0 +1,91 @@
+{% extends 'core/layout.html' %}
+{% load static %}
+{% load util_tags %}
+{% block title %}ナレッジチャット{% endblock %}
+{% block headertitleicon %}message-circle{% endblock %}
+{% block headertitle %}ナレッジチャット{% endblock %}
+{% block content %}
+<div id="chat" style="margin-top: -1.5em; height: calc(100vh - 206px);">
+    <div class="text-gray-600" style="margin: 5em 3em;">
+        {% if prompts|length < 1 %}
+        プロンプトを作成し、ナレッジチャットでの使用を有効にした後で、この画面の右上にあるプルダウンからプロンプトを選択してください。
+        {% else %}
+        画面の右上にあるプルダウンからプロンプトを選択してください。
+        {% endif %}
+    </div>
+</div>
+<script src="{{ CHAT_WIDGET_BASE_URL }}/js/gen2go-chat.js"></script>
+<script>
+window.addEventListener('DOMContentLoaded', event => {
+    const selectEl = document.querySelector('#prompt_identifier')
+    const promptParams = JSON.parse('{{ prompt_params | safe }}')
+    const viewLogBtn = document.querySelector('#view_log_btn')
+    viewLogBtn.addEventListener('click', function() {
+        const prompt_identifier = selectEl.value;
+        if (prompt_identifier === '') {
+            alert('プロンプトを選択してください。');
+            return;
+        }
+        window.location.href = `/chat_logs/${prompt_identifier}/`;
+    })
+    const changeChat = () => {
+        const prompt_identifier = selectEl.value;
+        if (prompt_identifier !== '') {
+            document.querySelector('#chat').innerHTML = ''
+            const prompt_name = selectEl.options[selectEl.selectedIndex].text;
+            const options = {
+                endpoint: '{{ API_ROOT }}',
+                consoleRoot: '{{ CONSOLE_ROOT }}',
+                identifier: prompt_identifier,
+                layoutMode: 'fullscreen',
+                enableAttachment: promptParams[prompt_identifier].enable_attachment,
+                enablePdf: promptParams[prompt_identifier].enable_pdf,
+                sidebar: true,
+                sidebarDays: parseInt('{{ sidebar_days }}'),
+                target: '#chat',
+                title: `${prompt_name}`,
+                aiModelName: promptParams[prompt_identifier].ai_model_name,
+                aiModelClass: promptParams[prompt_identifier].ai_model_class,
+                reasoningEfforts: promptParams[prompt_identifier].reasoning_efforts,
+                reasoningEffortDefault: promptParams[prompt_identifier].reasoning_effort_default,
+                autoSuggest: promptParams[prompt_identifier].auto_suggest,
+                imageGeneration: promptParams[prompt_identifier].image_generation,
+                userKey: '{{ user_hash }}',
+                debug: eval('{% if debug %}true{% else %}false{% endif %}'),
+            }
+            if (promptParams[prompt_identifier].initial_message !== '') {
+                options.initialMessage = promptParams[prompt_identifier].initial_message
+            } else {
+                options.welcomeMessage = 'なんでもご質問ください。'
+            }
+            gen2goChat(options);
+        }
+    }
+    selectEl.addEventListener('change', function() {
+        changeChat()
+    })
+    changeChat()
+})
+</script>    
+{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ CHAT_WIDGET_BASE_URL }}/css/gen2go-chat.css">
+{% endblock %}
+{% block headerright %}
+<div class="row">
+    <div class="col-md-4 text-center" style="padding: 0.2rem;">
+        <a id="view_log_btn" class="btn btn-sm btn-light text-primary" style="padding: 0.6rem;" href="javascript:void(0);">
+            <i class="me-1" data-feather="archive"></i>
+            ログを確認
+        </a>
+    </div>
+    <div class="col-md-8">
+        <select id="prompt_identifier" class="form-select" style="padding: 0.3rem 2.5rem 0.3rem 0.875rem;">
+            <option value="">（選択してチャットを始める）</option>
+            {% for prompt in prompts %}
+            <option value="{{ prompt.0 }}" {% if prompt.0 == opening_prompt %} selected="selected"{% endif %}>{{ prompt.1 }}</option>
+            {% endfor %}
+        </select>        
+    </div>    
+</div>
+{% endblock %}

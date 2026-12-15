@@ -1,0 +1,131 @@
+{% load static %}
+{% load account %}
+{% load hosts %}
+{% load gravatar %}
+
+<!DOCTYPE html>
+<html lang="ja">
+    <head>
+        <meta charset="utf-8" />
+        <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+        <title>{{ APP_NAME }} -  {{ request.host.name|capfirst }} - {% block title %}{% endblock %}</title>
+        <link href="https://cdn.jsdelivr.net/npm/simple-datatables@7.1.2/dist/style.min.css" rel="stylesheet" />
+        <link href="https://cdn.jsdelivr.net/npm/litepicker/dist/css/litepicker.css" rel="stylesheet" />
+        {% include 'core/_head_assets.html' %}
+        {{ form.media }}
+        {% block head %}{% endblock %}
+    </head>
+    <body class="sb-nav-fixed">
+        <nav class="sb-topnav navbar navbar-expand navbar-light bg-white app-topnav">
+            <a class="navbar-brand ps-3" href="{% host_url 'index' host request.host.name %}">{{ APP_NAME }} {{ request.host.name|capfirst }}</a>
+            <button class="btn btn-icon btn-transparent-dark order-1 order-lg-0 me-4 me-lg-0" id="sidebarToggle" aria-label="メニュー"><i data-feather="menu"></i></button>
+            <ul class="navbar-nav align-items-center ms-auto me-3 me-lg-4">
+                {% include 'core/_topnav_docs.html' with show_support_link=True %}
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" id="navbarDropdownUserImage" href="javascript:void(0);" role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><img class="app-avatar" src="{{ request.user | gravatar }}" alt="" /></a>
+                    <div class="dropdown-menu dropdown-menu-end app-dropdown" aria-labelledby="navbarDropdownUserImage">
+                        <div class="app-dropdown-user-header">
+                            <img class="app-avatar" src="{{ request.user | gravatar }}" alt="" />
+                            <div>
+                                <div class="app-dropdown-user-name">{{ user.last_name }} {{ user.first_name }}</div>
+                                <div class="app-dropdown-user-email">{{ user.email }}</div>
+                            </div>
+                        </div>
+                        <div class="dropdown-divider"></div>
+                        <a class="dropdown-item" href="{% host_url 'profile_settings' host request.host.name %}"><i data-feather="settings"></i>アカウント設定</a>
+                        <div class="dropdown-divider"></div>
+                        {% if my_groups|length > 1 %}
+                        {% for group in my_groups %}
+                        {% if group.id == current_group.pk %}
+                        <a class="dropdown-item" href="javascript:void(0)"><i data-feather="users"></i>{{ group.name }}（現在）</a>
+                        {% else %}
+                        <a class="dropdown-item" href="{% host_url 'change_current_group' group.owner_user_name host request.host.name %}"><i data-feather="users"></i>{{ group.name }}</a>
+                        {% endif %}
+                        {% endfor %}
+                        <div class="dropdown-divider"></div>
+                        {% endif %}
+                        <a class="dropdown-item" href="{% url 'account_logout' %}"><i data-feather="log-out"></i>ログアウト</a>
+                    </div>
+                </li>
+            </ul>
+        </nav>
+        <div id="layoutSidenav">
+            <div id="layoutSidenav_nav">
+                <nav class="sb-sidenav accordion sb-sidenav-light" id="sidenavAccordion">
+                    <div class="sb-sidenav-menu">
+                        <div class="nav">
+                            <div class="sb-sidenav-menu-heading">一般</div>
+                            <a class="nav-link" href="{% host_url 'index' host request.host.name %}">
+                                <div class="sb-nav-link-icon"><i data-feather="home"></i></div>
+                                ホーム
+                            </a>
+                            <a class="nav-link" href="{% host_url 'profile_settings' host request.host.name %}">
+                                <div class="sb-nav-link-icon"><i data-feather="settings"></i></div>
+                                アカウント設定
+                            </a>
+                            {% if current_group %}
+                            <a class="nav-link" href="{% host_url 'chat_index' host request.host.name %}">
+                                <div class="sb-nav-link-icon"><i data-feather="message-circle"></i></div>
+                                ナレッジチャット
+                            </a>
+                            <a class="nav-link" href="{% host_url 'multi_chat' host request.host.name %}">
+                                <div class="sb-nav-link-icon"><i data-feather="message-square"></i></div>
+                                マルチチャット
+                            </a>
+                            {% endif %}
+                            {% if request.host.name == 'console' %}
+                                {% include 'console/_sidenav.html' %}
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="sb-sidenav-footer">
+                        <div class="small text-muted">ログインユーザー:</div>
+                        {{ user.email }}
+                    </div>
+                </nav>
+            </div>
+            <div id="layoutSidenav_content">
+                <main>
+                    <header class="app-page-header mb-4">
+                        <div class="container-xl px-4">
+                            <div class="row align-items-center justify-content-between py-3 gy-2">
+                                <div class="col-auto">
+                                    <h1 class="app-page-title"><i data-feather="{% block headertitleicon %}{% endblock %}"></i>{% block headertitle %}{% endblock %}</h1>
+                                </div>
+                                <div class="col-12 col-xl-auto">
+                                    {% block headerright %}{% endblock %}
+                                </div>
+                            </div>
+                        </div>
+                    </header>
+                    {% if messages %}
+                    <div class="container-xl px-4">
+                        {% for message in messages %}
+                            <div class="alert {% if message.tags %}alert-{{ message.tags }}{% endif %} alert-dismissible fade show" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    {% block content %}{% endblock %}
+                </main>
+                <footer class="app-footer py-4 mt-auto">
+                    <div class="container-xl px-4">
+                        {% include 'core/_footer_links.html' %}
+                    </div>
+                </footer>
+            </div>
+        </div>
+        {% include 'core/_foot_scripts.html' %}
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.9.4/Chart.min.js" crossorigin="anonymous"></script>
+        <script src="https://cdn.jsdelivr.net/npm/simple-datatables@7.1.2/dist/umd/simple-datatables.min.js" crossorigin="anonymous"></script>
+        <script src="https://cdn.jsdelivr.net/npm/litepicker/dist/bundle.js" crossorigin="anonymous"></script>
+        {% url 'current_url' as current_url %}
+        {# サポートチャットはSUPPORT_CHAT_PROMPT_IDENTIFIERを設定したときだけ表示する（既定は表示しない） #}
+        {% if SUPPORT_CHAT_PROMPT_IDENTIFIER and not request.path|slice:":5" == "/chat" and not request.path|slice:":11" == "/multi_chat" and not request.path|slice:":7" == "/ai_app" %}
+        {% include 'core/_support_chat.html' %}
+        {% endif %}
+    </body>
+</html>

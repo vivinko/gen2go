@@ -1,0 +1,81 @@
+{% extends 'core/layout.html' %}
+{% load static %}
+{% block title %}グループ編集{% endblock %}
+{% block headertitleicon %}users{% endblock %}
+{% block headertitle %}グループの設定{% endblock %}
+{% block content %}
+<div class="container-xl px-4">
+    <div class="card mb-4">
+        <div class="card-header">グループ設定</div>
+        <div class="card-body">
+            <form method="post">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label">グループ名</label>
+                    <p class="form-control-plaintext mb-0">{{ target_group.name }}</p>
+                </div>
+                <div class="mb-3">
+                    <label for="id_company_name" class="form-label">{{ profile_form.company_name.label }}</label>
+                    {{ profile_form.company_name }}
+                    {% if profile_form.company_name.errors %}
+                        <div class="invalid-feedback d-block">{{ profile_form.company_name.errors|join:' ' }}</div>
+                    {% endif %}
+                </div>
+                <div class="mb-3">
+                    <label for="id_postal_code" class="form-label">{{ profile_form.postal_code.label }}</label>
+                    {{ profile_form.postal_code }}
+                    {% if profile_form.postal_code.errors %}
+                        <div class="invalid-feedback d-block">{{ profile_form.postal_code.errors|join:' ' }}</div>
+                    {% endif %}
+                </div>
+                <div class="mb-3">
+                    <label for="id_prefecture" class="form-label">{{ profile_form.prefecture.label }}</label>
+                    {{ profile_form.prefecture }}
+                    {% if profile_form.prefecture.errors %}
+                        <div class="invalid-feedback d-block">{{ profile_form.prefecture.errors|join:' ' }}</div>
+                    {% endif %}
+                </div>
+                <div class="mb-3">
+                    <label for="id_address_1" class="form-label">{{ profile_form.address_1.label }}</label>
+                    {{ profile_form.address_1 }}
+                    {% if profile_form.address_1.errors %}
+                        <div class="invalid-feedback d-block">{{ profile_form.address_1.errors|join:' ' }}</div>
+                    {% endif %}
+                </div>
+                <div class="mb-3">
+                    <label for="id_address_2" class="form-label">{{ profile_form.address_2.label }}</label>
+                    {{ profile_form.address_2 }}
+                    {% if profile_form.address_2.errors %}
+                        <div class="invalid-feedback d-block">{{ profile_form.address_2.errors|join:' ' }}</div>
+                    {% endif %}
+                </div>
+                <div class="mb-3">
+                    <label for="id_phone" class="form-label">{{ profile_form.phone.label }}</label>
+                    {{ profile_form.phone }}
+                    {% if profile_form.phone.errors %}
+                        <div class="invalid-feedback d-block">{{ profile_form.phone.errors|join:' ' }}</div>
+                    {% endif %}
+                </div>
+                <div class="mb-3">
+                    <label for="id_reseller" class="form-label">{{ profile_form.reseller.label }}</label>
+                    {{ profile_form.reseller }}
+                    {% if profile_form.reseller.errors %}
+                        <div class="invalid-feedback d-block">{{ profile_form.reseller.errors|join:' ' }}</div>
+                    {% endif %}
+                </div>
+                <div class="mb-3">
+                    <label for="id_charge_plan" class="form-label">{{ profile_form.charge_plan.label }}</label>
+                    {{ profile_form.charge_plan }}
+                    {% if profile_form.charge_plan.errors %}
+                        <div class="invalid-feedback d-block">{{ profile_form.charge_plan.errors|join:' ' }}</div>
+                    {% endif %}
+                </div>
+                <div class="mt-4">
+                    <button type="submit" class="btn btn-primary">保存</button>
+                    <a href="{% url 'admin_user_list' %}" class="btn btn-light ms-2">キャンセル</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% load hosts %}
+{# 上部ナビゲーションの「ドキュメント・ステータス」メニュー。URLが未設定の項目は出さない。 #}
+<li class="nav-item dropdown d-none d-md-block me-2">
+    <a class="nav-link dropdown-toggle" id="navbarDropdownDocs" href="javascript:void(0);" role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">ドキュメント・ステータス</a>
+    <div class="dropdown-menu dropdown-menu-end app-dropdown py-2" aria-labelledby="navbarDropdownDocs">
+        {% if DOCS_URL %}
+        <a class="dropdown-item d-flex align-items-center py-2" href="{{ DOCS_URL }}" target="_blank">
+            <span class="icon-stack bg-primary-soft text-primary me-3"><i data-feather="book"></i></span>操作方法・便利な使い方
+        </a>
+        {% endif %}
+        <a class="dropdown-item d-flex align-items-center py-2" href="{{ API_ROOT }}/redoc" target="_blank">
+            <span class="icon-stack bg-primary-soft text-primary me-3"><i data-feather="book"></i></span>APIドキュメント
+        </a>
+        <a class="dropdown-item d-flex align-items-center py-2" href="/pages/model_consumption_credits/" target="_blank">
+            <span class="icon-stack bg-primary-soft text-primary me-3"><i data-feather="dollar-sign"></i></span>モデルごとの消費クレジット
+        </a>
+        {% if STATUS_PAGE_URL %}
+        <div class="dropdown-divider"></div>
+        <a class="dropdown-item d-flex align-items-center py-2" href="{{ STATUS_PAGE_URL }}" target="_blank">
+            <span class="icon-stack bg-primary-soft text-primary me-3"><i data-feather="info"></i></span>サービス提供状況
+        </a>
+        {% endif %}
+        {% if WEBSITE_URL %}
+        <div class="dropdown-divider"></div>
+        <a class="dropdown-item d-flex align-items-center py-2" href="{{ WEBSITE_URL }}" target="_blank">
+            <span class="icon-stack bg-primary-soft text-primary me-3"><i data-feather="file-text"></i></span>サービス紹介ページ
+        </a>
+        {% endif %}
+        {% if show_support_link %}
+        <div class="dropdown-divider"></div>
+        <a class="dropdown-item d-flex align-items-center py-2" href="{% host_url 'support_create' %}">
+            <span class="icon-stack bg-primary-soft text-primary me-3"><i data-feather="help-circle"></i></span>サポートへのお問い合わせ
+        </a>
+        {% endif %}
+    </div>
+</li>

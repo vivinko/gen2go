@@ -1,0 +1,11 @@
+{% load hosts %}
+<a class="nav-link ms-0 {% if current == 'profile_settings' %} active{% endif %}" href="{% host_url 'profile_settings' host request.host.name %}">ログインユーザー</a>
+<a class="nav-link {% if current == 'socialaccount_connections' %} active{% endif %}" href="{% url 'socialaccount_connections' %}">ソーシャルアカウント</a>
+{% if request.host.name == 'console' %}
+<a class="nav-link {% if current == 'profile_account' %} active{% endif %}" href="{% url 'profile_account' %}">グループ設定</a>
+<a class="nav-link {% if current == 'profile_group_members' %} active{% endif %}" href="{% url 'profile_group_members' %}">グループメンバー</a>
+<a class="nav-link {% if current == 'profile_configs' %} active{% endif %}" href="{% url 'profile_configs' %}">グループ動作設定</a>
+{% endif %}
+{% if request.host.name == 'apps' %}
+<a class="nav-link {% if current == 'user_configs' %} active{% endif %}" href="{% url 'user_configs' %}">ユーザー設定</a>
+{% endif %}

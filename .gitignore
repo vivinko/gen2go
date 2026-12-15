@@ -1,0 +1,42 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+venv/
+.venv/
+*.venv/
+
+# --- Node / JS ---
+node_modules/
+dist/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# --- Env / Secrets ---
+.env
+.env.*
+!.env.sample
+!.env_sample
+!.env.example
+*.pem
+*.ppk
+*credentials*
+
+# --- OS / Editor ---
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/settings.json
+.idea/
+
+# --- Build artifacts ---
+*.tsbuildinfo
+coverage/
+
+# Docker Composeのバックアップ（deploy/docker-compose/backup.sh）
+deploy/docker-compose/backups/
+
+# --- Claude Code (personal settings) ---
+.claude/

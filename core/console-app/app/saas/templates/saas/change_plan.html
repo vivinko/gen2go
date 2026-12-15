@@ -1,0 +1,215 @@
+{% extends 'core/layout.html' %}
+{% load static %}
+{% block title %}プランの変更{% endblock %}
+{% block headertitleicon %}shopping-cart{% endblock %}
+{% block headertitle %}プランの変更{% endblock %}
+{% block content %}
+<div class="container-xl px-4">
+    <div class="text-center my-10">
+        <h1 class="text-primary mb-2 display-6 fw-bold">料金プラン</h1>
+    </div>
+    <!-- Pricing table example-->
+    <div class="card rounded-lg overflow-hidden mb-5">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table mb-0">
+                    <thead>
+                        <tr class="bg-dark text-white">
+                            <th class="py-3" scope="col"></th>
+                            <th class="py-3" scope="col">トライアル</th>
+                            <th class="py-3" scope="col">スタンダード</th>
+                            <th class="py-3" scope="col">ビジネス</th>
+                            <th class="py-3" scope="col">カスタム</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <th class="p-3" scope="row">基本料金</th>
+                            <td class="p-3" style="width: 20%;">
+                                <div class="text-dark mb-2">
+                                    <span class="h1">0円</span>
+                                    <span class="small text-muted fw-normal">/月</span>
+                                </div>
+                                <p class="small">お試しプランです。</p>
+                                {% if group_profile.charge_plan == 'NO_CHARGE_PLAN' %}
+                                <div class="d-grid">
+                                    <button class="btn btn-success" type="button" disabled="disabled">現在のプラン</button>
+                                </div>
+                                {% elif group_profile.charge_plan == 'PAID' %}
+                                <div class="d-grid">
+                                    {% if CONTACT_URL %}<a class="btn btn-secondary" href="{{ CONTACT_URL }}">お問い合わせ</a>{% else %}<button class="btn btn-secondary" type="button" disabled="disabled">運営者にお問い合わせください</button>{% endif %}
+                                </div>
+                                {% else %}
+                                <div class="d-grid">
+                                    <button class="btn btn-light" type="button" disabled="disabled">変更できません</button>
+                                </div>
+                                {% endif %}
+                            </td>
+                            <td class="p-3" style="width: 20%;">
+                                <div class="text-dark mb-2">
+                                    <span class="h1">9,800円</span>
+                                    <span class="small text-muted fw-normal">/月</span>
+                                </div>
+                                <p class="small">まずはこのプランから。</p>
+                                {% if group_profile.charge_plan == 'PAID' %}
+                                <div class="d-grid">
+                                    <button class="btn btn-success" type="button" disabled="disabled">現在のプラン</button>
+                                </div>
+                                {% elif group_profile.charge_plan == 'NO_CHARGE_PLAN' %}
+                                <div class="d-grid">
+                                    {% if CONTACT_URL %}<a class="btn btn-secondary" href="{{ CONTACT_URL }}">お問い合わせ</a>{% else %}<button class="btn btn-secondary" type="button" disabled="disabled">運営者にお問い合わせください</button>{% endif %}
+                                </div>
+                                {% else %}
+                                <div class="d-grid">
+                                    <button class="btn btn-light" type="button" disabled="disabled">変更できません</button>
+                                </div>
+                                {% endif %}
+                            </td>
+                            <td class="p-3" style="width: 20%;">
+                                <div class="text-dark mb-2">
+                                    <span class="h1">50,000円</span>
+                                    <span class="small text-muted fw-normal">/月</span>
+                                </div>
+                                <p class="small">毎月の使用量が多い場合に。</p>
+                                {% if group_profile.charge_plan == 'PAID_BUSINESS' %}
+                                <div class="d-grid">
+                                    <button class="btn btn-success" type="button" disabled="disabled">現在のプラン</button>
+                                </div>
+                                {% elif group_profile.charge_plan == 'NO_CHARGE_PLAN' or group_profile.charge_plan == 'PAID' %}
+                                <div class="d-grid">
+                                    {% if CONTACT_URL %}<a class="btn btn-secondary" href="{{ CONTACT_URL }}">お問い合わせ</a>{% else %}<button class="btn btn-secondary" type="button" disabled="disabled">運営者にお問い合わせください</button>{% endif %}
+                                </div>
+                                {% else %}
+                                <div class="d-grid">
+                                    <button class="btn btn-light" type="button" disabled="disabled">変更できません</button>
+                                </div>
+                                {% endif %}
+                            </td>
+                            <td class="p-3" style="width: 20%;">
+                                <div class="text-dark mb-2">
+                                    <span class="h1">要お見積</span>
+                                    <span class="small text-muted fw-normal">/月</span>
+                                </div>
+                                <p class="small">営業担当者とご相談。</p>
+                                {% if group_profile.charge_plan != 'NO_CHARGE_PLAN' and group_profile.charge_plan != 'PAID' and group_profile.charge_plan != 'PAID_BUSINESS' %}
+                                <div class="d-grid">
+                                    <button class="btn btn-success" type="button" disabled="disabled">現在のプラン</button>
+                                </div>
+                                {% else %}
+                                <div class="d-grid">
+                                    {% if CONTACT_URL %}<a class="btn btn-secondary" href="{{ CONTACT_URL }}">お問い合わせ</a>{% else %}<button class="btn btn-secondary" type="button" disabled="disabled">運営者にお問い合わせください</button>{% endif %}
+                                </div>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr class="bg-gray-100">
+                            <th class="p-3" scope="row">
+                                使用可能クレジット数
+                                <i class="feather-sm text-primary" data-feather="info" data-bs-toggle="tooltip" data-bs-placement="right" title="月毎に使用可能なクレジット数です。1,000クレジット/1ユニットです。クレジットの翌月繰越はできません。"></i>
+                            </th>
+                            <td class="p-3">100クレジット</td>
+                            <td class="p-3">10,000クレジット</td>
+                            <td class="p-3">60,000クレジット</td>
+                            <td class="p-3">要お見積</td>
+                        </tr>
+                        <tr>
+                            <th class="p-3" scope="row">
+                                生成回数（標準モデル）
+                                <i class="feather-sm text-primary" data-feather="info" data-bs-toggle="tooltip" data-bs-placement="right" title="GPT-3.5などの生成モデルが使用できます。"></i>
+                            </th>
+                            <td class="p-3">100回</td>
+                            <td class="p-3">10,000回</td>
+                            <td class="p-3">60,000回</td>
+                            <td class="p-3">要お見積</td>
+                        </tr>
+                        <tr class="bg-gray-100">
+                            <th class="p-3" scope="row">
+                                生成回数（高精度モデル）
+                                <i class="feather-sm text-primary" data-feather="info" data-bs-toggle="tooltip" data-bs-placement="right" title="GPT-4、Gemini Pro、Claude3などの生成モデルが使用できます。"></i>
+                            </th>
+                            <td class="p-3"><i class="fas fa-xmark text-red"></i></td>
+                            <td class="p-3" colspan="2"><a href="{% url 'model_consumption_credits' %}" target="_blank">モデル毎の消費クレジットはこちらをご覧ください</a></td>
+                            <td class="p-3">要お見積</td>
+                        </tr>
+                        <tr>
+                            <th class="p-3" scope="row">
+                                追加クレジット
+                                <i class="feather-sm text-primary" data-feather="info" data-bs-toggle="tooltip" data-bs-placement="right" title="使用可能クレジット数を超えた使用があった場合、自動的に1,000クレジット（1ユニット）単位で追加課金されます。"></i>
+                            </th>
+                            <td class="p-3"><i class="fas fa-xmark text-red"></i></td>
+                            <td class="p-3">980円<br>/1,000クレジット</td>
+                            <td class="p-3">5,000円<br>/6,000クレジット</td>
+                            <td class="p-3">要お見積</td>
+                        </tr>
+                        <tr class="bg-gray-100">
+                            <th class="p-3" scope="row">
+                                言語生成における画像の使用
+                                <i class="feather-sm text-primary" data-feather="info" data-bs-toggle="tooltip" data-bs-placement="right" title="GPT-4 Visionなどで画像をアップロードする場合に該当します。"></i>
+                            </th>
+                            <td class="p-3 text-center" colspan="3">クレジットを2倍消費します</td>
+                            <td class="p-3"><i class="fas fa-check text-green"></i></td>
+                        </tr>
+                        <tr>
+                            <th class="p-3" scope="row">ナレッジストア／サンプル文例／ツールの使用</th>
+                            <td class="p-3 text-center" colspan="3">
+                                クレジットを2倍消費します
+                                <i class="feather-sm text-primary" data-feather="info" data-bs-toggle="tooltip" data-bs-placement="right" title="ナレッジチャットを使用している場合のチケット消費量は2倍になりません。"></i>
+                            </td>
+                            <td class="p-3"><i class="fas fa-check text-green"></i></td>
+                        </tr>
+                        <tr class="bg-gray-100">
+                            <th class="p-3" scope="row">
+                                チャットボットの使用
+                                <i class="feather-sm text-primary" data-feather="info" data-bs-toggle="tooltip" data-bs-placement="right" title="短い文字数のやりとりを行う標準的なチャットボットです。（最大トークンを300までに設定している場合が該当します。それ以上はナレッジチャット扱いとなります。）"></i>
+                            </th>
+                            <td class="p-3"><i class="fas fa-check text-green"></i></td>
+                            <td class="p-3"><i class="fas fa-check text-green"></i></td>
+                            <td class="p-3"><i class="fas fa-check text-green"></i></td>
+                            <td class="p-3"><i class="fas fa-check text-green"></i></td>
+                        </tr>
+                        <tr>
+                            <th class="p-3" scope="row">
+                                ナレッジチャットの使用
+                                <i class="feather-sm text-primary" data-feather="info" data-bs-toggle="tooltip" data-bs-placement="right" title="ChatGPTのような画面で長い文字数のやり取りを行うチャットボットです。"></i>
+                            </th>
+                            {% if KNOWLEDGE_CHAT_NO_CHARGE_PLAN != '1' %}
+                            <td class="p-3"><i class="fas fa-xmark text-red"></i></td>
+                            <td class="p-3 text-center" colspan="2">クレジットを2倍消費します</td>
+                            {% else %}
+                            <td class="p-3 text-center" colspan="3">クレジットを2倍消費します</td>
+                            {% endif %}
+                            <td class="p-3">要お見積</td>
+                        </tr>
+                        <tr class="bg-gray-100">
+                            <th class="p-3" scope="row">チャットログ分析</th>
+                            <td class="p-3"><i class="fas fa-xmark text-red"></i></td>
+                            <td class="p-3" colspan="3">ユーザーごとに、会話のあった日×1クレジットを消費します</td>
+                        </tr>
+                        <tr class="bg-gray-100">
+                            <th class="p-3" scope="row">独自キーの使用</th>
+                            <td class="p-3"><i class="fas fa-xmark text-red"></i></td>
+                            <td class="p-3"><i class="fas fa-xmark text-red"></i></td>
+                            <td class="p-3"><i class="fas fa-xmark text-red"></i></td>
+                            <td class="p-3"><i class="fas fa-check text-green"></i></td>
+                        </tr>
+                        <tr>
+                            <th class="p-3" scope="row">お支払い</th>
+                            <td class="p-3"><i class="fas fa-minus text-gray"></i></td>
+                            <td class="p-3">クレジットカード</td>
+                            <td class="p-3">請求書払い</td>
+                            <td class="p-3">請求書払い</td>
+                        </tr>
+                        <tr class="bg-gray-100">
+                            <th class="p-3" scope="row">サポート</th>
+                            <td class="p-3"><i class="fas fa-xmark text-red"></i></td>
+                            <td class="p-3">Eメール</td>
+                            <td class="p-3">Eメール、Zoom</td>
+                            <td class="p-3">Eメール、Zoom</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

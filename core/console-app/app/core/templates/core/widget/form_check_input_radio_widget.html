@@ -1,0 +1,6 @@
+{% for choice in choices %}
+<div class="form-check">
+    <input type="radio" name="{{ widget.name }}" id="{{ widget.attrs.id }}_{{ forloop.counter }}" value="{{ choice.0 }}" {% if widget.value == choice.0 %}checked="checked"{% endif %} {% for attr, value in widget.attrs.items %} {{ attr }}="{{ value|stringformat:'s' }}"{% endfor %}>
+    <label class="form-check-label" for="{{ widget.attrs.id }}_{{ forloop.counter }}">{{ choice.1 }}</label>
+</div>
+{% endfor %}

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gen2Go.js Demo</title>
+</head>
+<body>
+    <h1>Gen2Go.js Demo</h1>
+    <p>プロンプト</p>
+    <textarea name="prompt" id="prompt" cols="80" rows="10"></textarea>
+    <input type="file" id="fileInput" accept="image/png,image/jpeg,application/pdf,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel">
+    <div>
+        <input type="button" value="生成" onclick="generate(false)">
+        <input type="button" value="生成（ストリーミング）" onclick="generate(true)">
+    </div>
+    <p>生成結果</p>
+    <textarea name="target" id="target" cols="80" rows="10"></textarea>
+    <!-- core/apiから配信する場合: <script src="<API_ROOT>/static/js/gen2go.js"></script>
+         webpack-dev-server（yarn start）で動かす場合は、.envのENDPOINTでAPIの接続先を指定する。 -->
+    <script src="/js/gen2go.js"></script>
+    <script>
+        let base64Image = null;
+        let base64Pdf = null;
+        let base64Data = null;
+        let csvData = null;
+    
+        const generate = (streaming) => {            
+            const promptEl = document.querySelector('#prompt')
+            const params = {
+                identifier: '',
+                prompt: promptEl.value,
+                streaming: streaming,
+                base64Image: base64Image,
+                base64Pdf: base64Pdf,
+                base64Data: base64Data,
+                csvData: csvData,
+                debug: true,
+            };
+            console.log(params);
+            gen2goGenerate('#target', params)
+        }
+
+        const fileInputEl = document.getElementById('fileInput');
+        if (fileInputEl) {
+            fileInputEl.onchange = event => {
+                const file = event.target.files[0];
+                console.log(file);
+                if (file) {
+                    base64Image = null;
+                    base64Pdf = null;
+                    base64Data = null;
+                    csvData = null;
+                    if (file.type === 'image/jpeg' || file.type === 'image/png') {
+                        const reader = new FileReader();
+                        reader.onload = e => {
+                            base64Image = e.target.result;
+                        }
+                        reader.readAsDataURL(file);
+                    } else if (file.type === 'application/pdf') {
+                        const reader = new FileReader();
+                        reader.onload = e => {
+                            base64Pdf = e.target.result;
+                        }
+                        reader.readAsDataURL(file);
+                    } else if (file.type === 'text/csv') {
+                        const reader = new FileReader();
+                        reader.onload = e => {
+                            csvData = e.target.result;
+                        }
+                        reader.readAsText(file);
+                    } else if (file.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' || file.type === 'application/vnd.ms-excel') {
+                        const reader = new FileReader();
+                        reader.onload = e => {
+                            base64Data = e.target.result;
+                        }
+                        reader.readAsDataURL(file);
+                    }
+                } else {
+                    alert('ファイルが選択されていません。');
+                }
+            }
+        }
+    </script>
+</body>
+</html>

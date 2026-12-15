@@ -1,0 +1,50 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ja">
+    <head>
+        <meta charset="utf-8" />
+        <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+        <title>{{ APP_NAME }} {{ request.host.name|capfirst }} - {% block title %}{% endblock %}</title>
+        {% include 'core/_head_assets.html' %}
+    </head>
+    <body class="app-auth-bg">
+        <div id="layoutAuthentication">
+            <div id="layoutAuthentication_content">
+                <main>
+                    <div class="container">
+                        <div class="row justify-content-center">
+                            <div class="col-xl-10 col-lg-12 col-md-9">
+                                <div class="card o-hidden border-0 shadow-lg my-5">
+                                    <div class="card-body p-0">
+                                        <div class="row g-0">
+                                            <div class="col-lg-4 d-none d-lg-block">
+                                                <div class="app-auth-logo">
+                                                    {% if WEBSITE_URL %}<a href="{{ WEBSITE_URL }}">{% endif %}<img src="{{ BRAND_LOGO_URL }}" alt="{{ APP_NAME }}">{% if WEBSITE_URL %}</a>{% endif %}
+                                                </div>
+                                            </div>
+                                            <div class="col-lg-8">
+                                                <div class="p-5">
+                                                    {% block content %}{% endblock %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </main>
+            </div>
+            <div id="layoutAuthentication_footer">
+                <footer class="app-footer app-auth-footer py-4 mt-auto">
+                    <div class="container-xl px-4 small">{% include 'core/_footer_links.html' %}</div>
+                </footer>
+            </div>
+        </div>
+        {% include 'core/_foot_scripts.html' %}
+        {% if SUPPORT_CHAT_PROMPT_IDENTIFIER %}
+        {% include 'core/_support_chat.html' %}
+        {% endif %}
+    </body>
+</html>

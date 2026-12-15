@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat Widget Demo</title>
+</head>
+<body>
+    <div id="chat" style="width: 100vw; height: 100vh; margin: 0; position: fixed; top: 0; left: 0;"></div>
+    <!-- 開発用のサンプル（webpack-dev-server: npm start）。
+         identifier と endpoint を自分の環境の値に書き換えて使う。 -->
+    <script src="/chat/js/gen2go-chat.js"></script>
+    <script>
+        gen2goChat({
+            // コンソールのプロンプト画面に表示される識別子（UUID）
+            identifier: '00000000-0000-0000-0000-000000000000',
+            // 複数のプロンプトを切り替えて使う場合
+            //identifiers: [
+            //    '00000000-0000-0000-0000-000000000000',
+            //    '11111111-1111-1111-1111-111111111111',
+            //],
+            // core/api のURL
+            endpoint: 'http://localhost:8080',
+            //layoutMode: 'popup',
+            layoutMode: 'fullscreen',
+            enableAttachment: true,
+            enablePdf: true,
+            sidebar: true,
+            sidebarDays: 30,
+            target: '#chat',
+            title: 'Chat Demo',
+            aiModelName: 'GPT-5',
+            aiModelClass: 'OPENAI',
+            reasoningEfforts: ['minimal', 'low', 'medium', 'high'],
+            reasoningEffortDefault: 'low',
+            imageGeneration: true,
+            welcomeMessage: 'なんでもご質問ください。',
+            //initialMessage: '始めてください。',
+            //systemParams: {
+            //    company_name: 'Example Inc.',
+            //},
+            //aiApp: true,
+            autoSuggest: true,
+            debug: true,
+            // 会話履歴をユーザーごとに分ける場合は、コンソールが発行するuserKeyを渡す
+            userKey: null,
+        });
+    </script>
+</body>
+</html>

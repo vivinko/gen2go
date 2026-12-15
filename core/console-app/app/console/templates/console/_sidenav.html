@@ -1,0 +1,51 @@
+{% load hosts %}
+
+{% if current_group %}
+<a class="nav-link" href="{% host_url 'ai_app_index' host request.host.name %}">
+    <div class="sb-nav-link-icon"><i data-feather="box"></i></div>
+    AIアプリ
+</a>
+{% endif %}
+{% if current_group and current_group_my_role != 'CHAT_ONLY' %}
+<div class="sb-sidenav-menu-heading">プロンプト</div>
+<a class="nav-link" href="{% host_url 'prompt_index' host 'console' %}">
+    <div class="sb-nav-link-icon"><i data-feather="zap"></i></div>
+    プロンプト
+</a>
+<a class="nav-link" href="{% host_url 'prompt_template' host 'console' %}">
+    <div class="sb-nav-link-icon"><i data-feather="plus-circle"></i></div>
+    テンプレートから作成
+</a>
+<div class="sb-sidenav-menu-heading">ナレッジストア</div>
+<a class="nav-link" href="{% host_url 'knowledge_store_index' host 'console' %}">
+    <div class="sb-nav-link-icon"><i data-feather="book"></i></div>
+    ナレッジストア
+</a>
+<div class="sb-sidenav-menu-heading">ログ</div>
+<a class="nav-link" href="{% host_url 'log_index' host 'console' %}">
+    <div class="sb-nav-link-icon"><i data-feather="archive"></i></div>
+    生成ログ
+</a>
+<a class="nav-link" href="{% host_url 'log_analytics' host 'console' %}">
+    <div class="sb-nav-link-icon"><i data-feather="activity"></i></div>
+    チャットログ分析
+</a>
+<div class="sb-sidenav-menu-heading">お支払い</div>
+<a class="nav-link" href="{% host_url 'usage_index' host 'console' %}">
+    <div class="sb-nav-link-icon"><i data-feather="bar-chart"></i></div>
+    使用量
+</a>
+{% endif %}
+{% if SAAS_FEATURES_ENABLED and current_group_owner == user %}
+<a class="nav-link" href="{% host_url 'change_plan' host 'console' %}">
+    <div class="sb-nav-link-icon"><i data-feather="shopping-cart"></i></div>
+    プランの変更
+</a>
+{% endif %}
+{% if request.user.is_superuser %}
+<div class="sb-sidenav-menu-heading">管理者</div>
+<a class="nav-link" href="/admin">
+    <div class="sb-nav-link-icon"><i data-feather="tool"></i></div>
+    管理
+</a>
+{% endif %}

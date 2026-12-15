@@ -1,0 +1,129 @@
+{% extends 'core/layout.html' %}
+{% load static %}
+{% load util_tags %}
+{% block title %}生成ログ{% endblock %}
+{% block headertitleicon %}archive{% endblock %}
+{% block headertitle %}生成ログ{% endblock %}
+{% block content %}
+<div class="container-xl px-4">
+    <!-- Page header -->
+    <div class="d-flex justify-content-between align-items-sm-center flex-column flex-sm-row mb-4">
+        <div class="me-4 mb-3 mb-sm-0">
+            <h1 class="mb-0">生成ログ{% if mode == 'prompt' %}: <a href="{% url 'prompt_update' prompts.0.identifier %}">{{ prompts.0.name }}</a>{% endif %}</h1>
+        </div>
+        <!-- Date range picker -->
+        <div class="input-group input-group-joined border-0 shadow" style="width: 18.5rem">
+            <span class="input-group-text"><i data-feather="calendar"></i></span>
+            <input class="form-control ps-0 pointer" id="generationLogTerm" placeholder="Select date range..." />
+        </div>
+    </div>
+    
+    <div class="card mb-4">
+        <div class="card-header">生成ログ</div>
+        <div class="card-body">
+            <table id="datatablesSimple">
+                <thead>
+                    <tr>
+                        <th>プロンプト</th>
+                        <th>生成日時</th>
+                        <th>ステータス</th>
+                        <th>生成時間</th>
+                        <th>使用モデル</th>
+                        <th>ナレッジストア</th>
+                        {% if request.user.is_superuser %}
+                        <th>入力トークン</th>
+                        <th>出力トークン</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tfoot>
+                    <tr>
+                        <th>プロンプト</th>
+                        <th>生成日時</th>
+                        <th>ステータス</th>
+                        <th>生成時間</th>
+                        <th>使用モデル</th>
+                        <th>ナレッジストア</th>
+                        {% if request.user.is_superuser %}
+                        <th>入力トークン</th>
+                        <th>出力トークン</th>
+                        {% endif %}
+                    </tr>
+                </tfoot>
+                <tbody>
+                    {% for log in object_list %}
+                    <tr>
+                        <td><a href="{% url 'prompt_update' log.prompt_identifier %}">{{ log.prompt_identifier|get_name:prompt_names }}</a></td>
+                        <td><a href="{% url 'log_detail' log.prompt_identifier log.generated_at %}">{{ log.generated_at|to_jst }}</a></td>
+                        <td>{{ log.status|badge }}</td>
+                        <td>{{ log.generation_time }}</td>
+                        <td>{{ log.use_model_id|get_name:ai_model_names }}</td>
+                        <td>{{ log.knowledge_store_identifier|get_name:knowledge_store_names }}</td>
+                        {% if request.user.is_superuser %}
+                        <td>{{ log.input_tokens }}</td>
+                        <td>{{ log.output_tokens }}</td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div>
+        <button type="button" id="logDownload" class="btn btn-primary">ログダウンロード</button>
+    </div>
+</div>
+<script>
+window.addEventListener('DOMContentLoaded', event => {
+    const convertDateStr = (date) => {
+        var year = date.getFullYear();
+        var month = date.getMonth() + 1;
+        month = month < 10 ? '0' + month : month;
+        var day = date.getDate();
+        day = day < 10 ? '0' + day : day;
+        return year + '-' + month + '-' + day;        
+    }
+    const generationLogTerm = document.getElementById('generationLogTerm');
+    if (generationLogTerm) {
+        const startDate = '{{ start_date }}';
+        const endDate = '{{ end_date }}';
+        new Litepicker({
+            element: generationLogTerm,
+            startDate: new Date(startDate),
+            endDate: new Date(endDate),
+            singleMode: false,
+            numberOfMonths: 2,
+            numberOfColumns: 2,
+            format: 'YYYY/MM/DD',
+            plugins: ['ranges'],
+            lang: 'ja-JP',
+            setup: (picker) => {
+                picker.on('selected', (date1, date2) => {
+                    window.location.href = `${window.location.href.split('?')[0]}?start_date=${convertDateStr(date1)}&end_date=${convertDateStr(date2)}`;
+                });
+                const customRanges = {
+                    '今日': [new Date(), new Date()],
+                    '昨日': [new Date(Date.now() - 86400000), new Date(Date.now() - 86400000)],
+                    '過去7日間': [new Date(Date.now() - 6 * 86400000), new Date()],
+                    '過去30日間': [new Date(Date.now() - 29 * 86400000), new Date()],
+                    '今月': [new Date(new Date().getFullYear(), new Date().getMonth(), 1), new Date()],
+                    '先月': [
+                      new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1),
+                      new Date(new Date().getFullYear(), new Date().getMonth(), 0)
+                    ]
+                };
+                picker.options.ranges.customRanges = customRanges;
+                picker.options.ranges.customRangesLabels = Object.keys(customRanges);
+            }
+        });
+    }
+    const downloadButton = document.getElementById('logDownload');
+    if (downloadButton) {
+        downloadButton.addEventListener('click', (event) => {
+            const splitted = window.location.href.split('?');
+            window.location.href = `${splitted[0]}${splitted[0].endsWith('/') ? '' : '/'}download${splitted[1] ? '?' + splitted[1] : ''}`;
+        });    
+    }
+});
+</script>
+{% endblock %}

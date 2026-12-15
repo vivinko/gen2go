@@ -1,0 +1,60 @@
+{% extends 'core/layout.html' %}
+{% load static %}
+{% load hosts %}
+{% load gravatar %}
+{% block title %}グループ設定{% endblock %}
+{% block headertitleicon %}settings{% endblock %}
+{% block headertitle %}グループ設定{% endblock %}
+{% block content %}
+<!-- Account page navigation-->
+<div class="container-xl px-4 mt-4">
+    <nav class="nav nav-borders">
+        {% include 'console/_profile_tabs.html' with current='profile_account' %}
+    </nav>
+    <hr class="mt-0 mb-4" />
+    <!-- Account details card-->
+    <div class="card mb-4">
+        <div class="card-header">グループ設定</div>
+        <div class="card-body">
+            <form method="POST">
+                {% csrf_token %}
+                <!-- Form Group (company name) -->
+                <div class="mb-3">
+                    <label class="small mb-1" for="{{ form.company_name.id_for_label }}">{{ form.company_name.label }}</label>
+                    {{ form.company_name }} {{ form.company_name.errors }}
+                </div>
+                <!-- Form Row-->
+                <div class="row gx-3 mb-3">
+                    <!-- Form Group (postal code)-->
+                    <div class="col-md-6">
+                        <label class="small mb-1" for="{{ form.postal_code.id_for_label }}">{{ form.postal_code.label }}</label>
+                        {{ form.postal_code }} {{ form.postal_code.errors }}
+                    </div>
+                    <!-- Form Group (prefecture)-->
+                    <div class="col-md-6">
+                        <label class="small mb-1" for="{{ form.prefecture.id_for_label }}">{{ form.prefecture.label }}</label>
+                        {{ form.prefecture }} {{ form.prefecture.errors }}
+                    </div>
+                </div>
+                <!-- Form Group (address 1) -->
+                <div class="mb-3">
+                    <label class="small mb-1" for="{{ form.address_1.id_for_label }}">{{ form.address_1.label }}</label>
+                    {{ form.address_1 }} {{ form.address_1.errors }}
+                </div>
+                <!-- Form Group (address 1) -->
+                <div class="mb-3">
+                    <label class="small mb-1" for="{{ form.address_2.id_for_label }}">{{ form.address_2.label }}</label>
+                    {{ form.address_2 }} {{ form.address_2.errors }}
+                </div>
+                <!-- Form Group (phone) -->
+                <div class="mb-3">
+                    <label class="small mb-1" for="{{ form.phone.id_for_label }}">{{ form.phone.label }}</label>
+                    {{ form.phone }} {{ form.phone.errors }}
+                </div>
+                <!-- Save changes button-->
+                <button class="btn btn-primary" type="submit">保存</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

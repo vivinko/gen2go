@@ -1,0 +1,76 @@
+{% extends 'core/layout.html' %}
+{% load static %}
+{% load util_tags %}
+{% block title %}AIアプリ - {{ prompt.name }}{% endblock %}
+{% block headertitleicon %}box{% endblock %}
+{% block headertitle %}AIアプリ - {{ prompt.name }}{% endblock %}
+{% block content %}
+<div class="row">
+    <div class="col-md-4" style="height: calc(100vh - 220px); overflow-y: auto;">
+        <div class="container-fluid px-4">
+            <div class="card mb-4">
+                <div class="card-header">起動パラメータ</div>
+                <div class="card-body">
+                    <form id="ai-app-run-form" onsubmit="return false;">
+                        {% for field in form %}
+                        <div class="mb-3">
+                            <label class="small mb-1" for="{{ field.id_for_label }}">{{ field.label }} <span class="text-muted">{{ field.help_text }}</span></label>
+                            {{ field }}
+                        </div>
+                        {% endfor %}
+                        <button class="btn btn-primary" type="button" onclick="startChat()">起動</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div id="chat" class="col-md-8" style="height: calc(100vh - 220px);">
+        <div class="text-gray-600" style="margin: 3em;">
+            アプリの起動パラメータを入力し、チャットを開始してください。
+        </div>
+    </div>
+</div>
+<script src="{{ CHAT_WIDGET_BASE_URL }}/js/gen2go-chat.js"></script>
+<script>
+const startChat = () => {
+    const params = {};
+    const items = document.querySelectorAll('.app-run-param');
+    items.forEach(item => {
+        params[item.name] = item.value;
+    });
+    const prompt_identifier = '{{ prompt.identifier }}';
+    if (prompt_identifier !== '') {
+        document.querySelector('#chat').innerHTML = ''
+        const options = {
+            endpoint: '{{ API_ROOT }}',
+            consoleRoot: '{{ CONSOLE_ROOT }}',
+            identifier: prompt_identifier,
+            layoutMode: 'fullscreen',
+            enableAttachment: eval('{% if enable_attachment %}true{% else %}false{% endif %}'),
+            enablePdf: eval('{% if enable_pdf %}true{% else %}false{% endif %}'),
+            sidebar: false,
+            target: '#chat',
+            userKey: '{{ user_hash }}',
+            systemParams: params,
+            aiApp: eval('{% if prompt.use_ai_app == "AUTOFORM" %}true{% else %}false{% endif %}'),
+            debug: eval('{% if debug %}true{% else %}false{% endif %}'),
+        }
+        if ('{{ prompt.initial_message }}' !== '') {
+            options.initialMessage = '{{ prompt.initial_message }}'
+        } else {
+            options.welcomeMessage = 'なんでもご質問ください。'
+        }
+        gen2goChat(options);
+    }
+}
+</script>    
+{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ CHAT_WIDGET_BASE_URL }}/css/gen2go-chat.css">
+{% endblock %}
+{% block headerright %}
+<a class="btn btn-sm btn-light text-primary" href="{% url 'chat_log_index' prompt.identifier %}">
+    <i class="me-1" data-feather="archive"></i>
+    アプリログを確認
+</a>
+{% endblock %}

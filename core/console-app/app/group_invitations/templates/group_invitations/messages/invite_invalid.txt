@@ -1,0 +1,4 @@
+{% load i18n %}
+{% autoescape off %}
+{% blocktrans %}この招待キーは取り消しされています。{% endblocktrans %}
+{% endautoescape %}

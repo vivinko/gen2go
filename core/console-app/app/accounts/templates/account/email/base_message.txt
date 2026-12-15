@@ -1,0 +1,10 @@
+{% load i18n brand %}{% autoescape off %}{% brand_settings as b %}こんにちは、{{ b.APP_NAME }}です。
+
+{% block content %}{% endblock content %}
+
+─────────────────────────────────────────────────
+{{ b.APP_NAME }}
+【Webコンソール】{{ b.CONSOLE_ROOT }}{% if b.WEBSITE_URL %}
+【公式】{{ b.WEBSITE_URL }}{% endif %}{% if b.COMPANY_NAME %}
+【提供】{{ b.COMPANY_NAME }}{% if b.COMPANY_URL %}
+{{ b.COMPANY_URL }}{% endif %}{% endif %}{% endautoescape %}

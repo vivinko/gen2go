@@ -1,0 +1,49 @@
+{% extends 'core/layout.html' %}
+{% load static %}
+{% load util_tags %}
+{% block title %}マルチチャット{% endblock %}
+{% block headertitleicon %}message-square{% endblock %}
+{% block headertitle %}マルチチャット{% endblock %}
+{% block content %}
+<div class="container-xl px-4">
+    <div class="card mb-4">
+        <div class="card-header">使用するプロンプトを選択してください</div>
+        <div class="card-body">
+            <form method="post">
+                {% csrf_token %}
+                <table id="datatablesSimple">
+                    <thead>
+                        <tr>
+                            <th data-sortable="false">選択</th>
+                            <th>プロンプト名</th>
+                            <th>使用モデル</th>
+                            <th>ナレッジストア</th>
+                        </tr>
+                    </thead>
+                    <tfoot>
+                        <tr>
+                            <th data-sortable="false">選択</th>
+                            <th>プロンプト名</th>
+                            <th>使用モデル</th>
+                            <th>ナレッジストア</th>
+                        </tr>
+                    </tfoot>
+                    <tbody>
+                    {% for prompt in object_list %}
+                        <tr>
+                            <td><input type="checkbox" id="{{ prompt.identifier }}" class="row-checkbox" name="selected_identifier" value="{{ prompt.identifier }}"></td>
+                            <td>{{ prompt.name }}</td>
+                            <td>{{ prompt.use_model.name }}</td>
+                            <td>{{ prompt.knowledge_store.name }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+                <div>
+                    <button type="submit" class="btn btn-primary">マルチチャットを始める</button>
+                </div>            
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

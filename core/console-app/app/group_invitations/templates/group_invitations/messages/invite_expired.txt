@@ -1,0 +1,4 @@
+{% load i18n %}
+{% autoescape off %}
+{% blocktrans %}{{ email }} への招待は有効期限切れです。{% endblocktrans %}
+{% endautoescape %}

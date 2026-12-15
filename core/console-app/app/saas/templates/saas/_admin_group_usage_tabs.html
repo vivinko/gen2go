@@ -1,0 +1,5 @@
+<nav class="nav nav-borders">
+    <a class="nav-link ms-0 {% if current == 'daily' %}active{% endif %}" href="{% url 'admin_group_usage' group_id %}">日毎表示</a>
+    <a class="nav-link {% if current == 'monthly' %}active{% endif %}" href="{% url 'admin_group_usage_monthly' group_id %}">月毎表示</a>
+</nav>
+<hr class="mt-0 mb-4" />

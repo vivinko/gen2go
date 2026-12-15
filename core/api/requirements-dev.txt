@@ -1,0 +1,3 @@
+# テストなど開発時にだけ使う依存（Dockerイメージには入れない）。
+#   pip install -r app/requirements.txt -r requirements-dev.txt
+pytest==9.0.3
