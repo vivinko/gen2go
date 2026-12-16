@@ -15,7 +15,6 @@ from RestrictedPython import compile_restricted
 from RestrictedPython.Eval import default_guarded_getiter, default_guarded_getitem
 from RestrictedPython.Guards import guarded_iter_unpack_sequence, safer_getattr, safe_builtins, full_write_guard
 from RestrictedPython.PrintCollector import PrintCollector
-from google.ai.generativelanguage_v1beta.types import Tool as GenAITool
 from typing import Optional, Callable, List
 from decimal import Decimal
 import requests
@@ -27,6 +26,7 @@ from sqlalchemy.orm import joinedload
 from database import get_db, Prompt, Tool, ToolParam, Config, KnowledgeStore
 from config import settings
 from util.model_util import ModelUtil
+from util import model_options
 from util.rag_util import RagUtil
 from util.log_util import LogUtil, get_usage_tokens
 from util.data_util import *
@@ -678,17 +678,10 @@ class ToolUtil(object):
             prompt = self.db.query(Prompt).filter(Prompt.id == prompt.id).options(joinedload(Prompt.search_engines)).first()
             if len(self.tools) < 1 and self.data_analysis_mode == DataAnalysisMode.NONE and prompt.search_engines.id == 1:
                 # LLM組み込み
-                try:
-                    options = json.loads(prompt.ai_models.options)
-                except json.decoder.JSONDecodeError:
-                    options = {}
-                if prompt.ai_models.ai_model_class == 'OPENAI' or prompt.ai_models.ai_model_class == 'OPENAI_REASONING':
-                    if 'web_search_preview' in options and options['web_search_preview'] is True:
-                        self.tools.append({'type': 'web_search_preview'})
-                #elif prompt.ai_models.ai_model_class == 'GOOGLE':
-                #    self.tools.append(GenAITool(google_search={}))
-                elif prompt.ai_models.ai_model_class == 'ANTHROPIC':
-                    self.tools.append({'type': 'web_search_20250305', 'name': 'web_search'})
+                options = model_options.load_options(prompt.ai_models.options)
+                web_search_tool = model_options.web_search_tool(prompt.ai_models.ai_model_class, options)
+                if web_search_tool:
+                    self.tools.append(web_search_tool)
             elif prompt.use_rag_tool:
                 search_engine_tool = SearchEngineTool(prompt, self.rag_util, context_callback=self._collect_context_docs)
                 self.tools.append(search_engine_tool.structured_tool())
@@ -882,13 +875,10 @@ class ToolUtil(object):
                                     if t:
                                         loop.call_soon_threadsafe(queue.put_nowait, {'output': t})
                                         self._record_output_text(t)
-                                elif ptype == 'reasoning':
-                                    summaries = part.get('summary') or []
+                                elif model_options.is_reasoning_part(part):
                                     seg_id = part.get('id')
-                                    for summary in summaries:
-                                        text = summary.get('text') if isinstance(summary, dict) else None
-                                        if text:
-                                            loop.call_soon_threadsafe(queue.put_nowait, {'reasoning': text, 'segment_id': seg_id, 'phase': 'reasoning'})
+                                    for text in model_options.reasoning_texts(part):
+                                        loop.call_soon_threadsafe(queue.put_nowait, {'reasoning': text, 'segment_id': seg_id, 'phase': 'reasoning'})
                                 elif ptype == 'web_search_call':
                                     action = part.get('action') or {}
                                     query = action.get('query') or ''
@@ -906,13 +896,10 @@ class ToolUtil(object):
                         for part in message.content:
                             if isinstance(part, dict):
                                 ptype = part.get('type')
-                                if ptype == 'reasoning':
-                                    summaries = part.get('summary') or []
+                                if model_options.is_reasoning_part(part):
                                     seg_id = part.get('id')
-                                    for summary in summaries:
-                                        text = summary.get('text') if isinstance(summary, dict) else None
-                                        if text:
-                                            loop.call_soon_threadsafe(queue.put_nowait, {'reasoning': text, 'segment_id': seg_id, 'phase': 'reasoning'})
+                                    for text in model_options.reasoning_texts(part):
+                                        loop.call_soon_threadsafe(queue.put_nowait, {'reasoning': text, 'segment_id': seg_id, 'phase': 'reasoning'})
                                 elif ptype == 'web_search_call':
                                     action = part.get('action') or {}
                                     query = action.get('query') or ''

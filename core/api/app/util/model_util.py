@@ -8,11 +8,11 @@ try:
     from pydantic import BaseModel
 except Exception:  # pragma: no cover
     BaseModel = None  # type: ignore
-import json
 import os
 from database import Prompt
 from config import settings
 from util.log_util import LogUtil
+from util import model_options
 
 class ModelUtil(object):
     def __init__(self, log_util: LogUtil=Depends(LogUtil)):
@@ -43,12 +43,11 @@ class ModelUtil(object):
         else:
             ai_model_name = prompt.ai_models.ai_model_name
 
-        try:
-            options = json.loads(prompt.ai_models.options)
-        except json.decoder.JSONDecodeError as e:
-            options = {}
+        options = model_options.load_options(prompt.ai_models.options)
+        ai_model_class = prompt.ai_models.ai_model_class
+        effort = model_options.resolve_effort(options, effort)
 
-        if prompt.ai_models.ai_model_class == 'OPENAI':
+        if ai_model_class == 'OPENAI':
             api_key = settings.OPENAI_API_KEY
             if 'openai_api_key' in config:
                 api_key = config['openai_api_key']
@@ -56,61 +55,45 @@ class ModelUtil(object):
             llm = ChatOpenAI(
                 api_key=api_key,
                 model=ai_model_name,
+                **model_options.openai_kwargs(options, temperature, max_tokens, effort),
             )
-            if 'temperature' not in options or options['temperature'] == True:
-                llm.temperature = temperature
-            if 'max_tokens' not in options or options['max_tokens'] == True:
-                llm.max_tokens = max_tokens
-            if 'reasoning' in options:
-                if effort is None:
-                    effort = options['reasoning']['default_effort'] if 'default_effort' in options['reasoning'] else None
-                if effort:
-                    llm.reasoning = {
-                        'effort': effort,  # 'low', 'medium', or 'high'
-                        'summary': 'auto',  # 'detailed', 'auto', or None
-                    }
-                llm.output_version = 'responses/v1'
-        elif prompt.ai_models.ai_model_class == 'OPENAI_REASONING':
-            self.logger.info('OPENAI_REASONING')
+        elif ai_model_class == 'OPENAI_REASONING':
             api_key = settings.OPENAI_API_KEY
             if 'openai_api_key' in config:
                 api_key = config['openai_api_key']
                 model_api_key_mode = 'SELF_KEY'
-            reasoning = {
-                'effort': 'medium',  # 'low', 'medium', or 'high'
-                'summary': 'auto',  # 'detailed', 'auto', or None
-            }
-            self.logger.info(options)
             is_no_system = True
+            kwargs = model_options.openai_kwargs(options, temperature, max_tokens, effort)
+            kwargs.setdefault('reasoning', {'effort': effort or 'medium', 'summary': 'auto'})
+            kwargs['output_version'] = 'responses/v1'
             llm = ChatOpenAI(
                 api_key=api_key,
                 model=ai_model_name,
-                reasoning=reasoning,
-                output_version='responses/v1',
+                **kwargs,
             )
-            if options['temperature']:
-                llm.temperature = temperature
-            if options['max_tokens']:
-                llm.max_tokens = max_tokens
-        elif prompt.ai_models.ai_model_class == 'AZURE_OPENAI':
+        elif ai_model_class == 'AZURE_OPENAI':
             api_key = settings.AZURE_OPENAI_API_KEY
             azure_endpoint = settings.AZURE_OPENAI_ENDPOINT
-            azure_deployment = options['azure_deployment']
+            azure_deployment = options.get('azure_deployment')
             if 'azure_openai_api_key' in config and 'azure_openai_endpoint' in config and 'azure_openai_deployment_name' in config:
                 api_key = config['azure_openai_api_key']
                 azure_endpoint = config['azure_openai_endpoint']
                 azure_deployment = config['azure_openai_deployment_name']
                 model_api_key_mode = 'SELF_KEY'
+            kwargs = {}
+            if model_options.sends_temperature(options):
+                kwargs['temperature'] = temperature
+            if model_options.sends_max_tokens(options):
+                kwargs['max_tokens'] = max_tokens
             llm = AzureChatOpenAI(
                 api_key=api_key,
                 azure_endpoint=azure_endpoint,
                 azure_deployment=azure_deployment,
                 api_version='2023-07-01-preview',
                 model=ai_model_name,
-                temperature=temperature,
-                max_tokens=max_tokens,
+                **kwargs,
             )
-        elif prompt.ai_models.ai_model_class == 'GOOGLE':
+        elif ai_model_class == 'GOOGLE':
             is_system2human = True
             api_key = settings.GOOGLE_API_KEY
             if 'google_api_key' in config:
@@ -119,31 +102,20 @@ class ModelUtil(object):
             llm = ChatGoogleGenerativeAI(
                 google_api_key=api_key,
                 model=ai_model_name,
-                temperature=temperature,
-                #convert_system_message_to_human=True,
+                **model_options.google_kwargs(options, ai_model_name, temperature, max_tokens, effort),
             )
-        elif prompt.ai_models.ai_model_class == 'ANTHROPIC':
+        elif ai_model_class == 'ANTHROPIC':
             is_system2human = True
             api_key = settings.ANTHROPIC_API_KEY
             if 'anthoropic_api_key' in config:
                 api_key = config['anthoropic_api_key']
                 model_api_key_mode = 'SELF_KEY'
-            if max_tokens:
-                llm = ChatAnthropic(
-                    temperature=temperature,
-                    anthropic_api_key=api_key,
-                    model_name=ai_model_name,
-                    max_tokens_to_sample=max_tokens,
-                    model_kwargs=options,
-                )
-            else:
-                llm = ChatAnthropic(
-                    temperature=temperature,
-                    anthropic_api_key=api_key,
-                    model_name=ai_model_name,
-                    model_kwargs=options,
-                )
-        elif prompt.ai_models.ai_model_class == 'LLAMA_CPP':
+            llm = ChatAnthropic(
+                anthropic_api_key=api_key,
+                model_name=ai_model_name,
+                **model_options.anthropic_kwargs(options, temperature, max_tokens, effort),
+            )
+        elif ai_model_class == 'LLAMA_CPP':
             model_path = os.path.join('vender', ai_model_name)
             self.logger.info(model_path)
             llm = ChatLlamaCpp(
@@ -162,16 +134,19 @@ class ModelUtil(object):
 
         # Structured output: enforce that the final model output conforms to a schema (typically JSON).
         # When enforce_json=True and output_schema is provided, non-JSON / schema-invalid outputs should be treated as failures.
-        structured_output_enabled = 'structured_output' in options and options['structured_output'] == True
+        structured_output_enabled = model_options.uses_structured_output(options)
+        structured_output_method = model_options.structured_output_method(ai_model_class)
         if llm and output_schema and structured_output_enabled:
             try:
                 # LangChain will validate/parse into the provided schema (e.g., a Pydantic model).
-                # NOTE: Some providers/models reject JSON schema; we only enable for known-compatible OpenAI/Azure models.
-                llm = llm.with_structured_output(output_schema)
+                if structured_output_method:
+                    llm = llm.with_structured_output(output_schema, method=structured_output_method)
+                else:
+                    llm = llm.with_structured_output(output_schema)
                 self.logger.debug('Enabled structured_output with schema: %s', output_schema)
             except Exception as e:
                 self.logger.warning('with_structured_output is not supported for this model wrapper: %s', e)
-        elif llm and enforce_json and structured_output_enabled:
+        elif llm and enforce_json and structured_output_enabled and ai_model_class in ('OPENAI', 'OPENAI_REASONING', 'AZURE_OPENAI'):
             # Best-effort fallback when no schema is provided.
             # NOTE: This is weaker than schema enforcement; prefer output_schema.
             try:
@@ -194,6 +169,8 @@ class ModelUtil(object):
                 'context_window': context_window,
                 'tool_mode_enabled': bool(tools),
                 'structured_output_enabled': structured_output_enabled,
+                'structured_output_method': structured_output_method,
+                'effort': effort,
                 'enforce_json': enforce_json,
             }
         else:

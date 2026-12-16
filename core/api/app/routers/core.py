@@ -32,6 +32,7 @@ from config import settings
 from decimal import Decimal
 from models import *
 from util.model_util import ModelUtil
+from util import model_options
 from util.log_util import LogUtil
 from util.rag_util import RagUtil
 from util.tool_util import ToolUtil, ToolMode, DataAnalysisMode
@@ -182,16 +183,9 @@ async def generate(
         is_custom_model = loaded_model['is_custom_model']
         context_window = loaded_model['context_window']
         structured_output_enabled = loaded_model['structured_output_enabled']
+        structured_output_method = loaded_model['structured_output_method']
         logger.info('llm initialized %f' % (dt.now(timezone.utc) - total_start_time).total_seconds())
-
-        # 推論モデルのeffortをリクエストで上書き（Responses v1想定）
-        try:
-            if query.reasoning_effort and hasattr(llm, 'output_version') and getattr(llm, 'output_version', None) == 'responses/v1':
-                effort = query.reasoning_effort
-                setattr(llm, 'reasoning', {'effort': effort, 'summary': 'auto'})
-                logger.info('override reasoning.effort=%s' % effort)
-        except Exception as e:
-            logger.error(e)
+        logger.info('reasoning effort=%s' % loaded_model['effort'])
     else:
         return JSONResponse(status_code=status.HTTP_400_BAD_REQUEST, content={'detail': 'LLM %s not support' % prompt.ai_models.ai_model_class})
 
@@ -805,7 +799,10 @@ async def generate(
                 pass
 
         try:
-            structured_llm = base_llm.with_structured_output(output_schema)
+            if structured_output_method:
+                structured_llm = base_llm.with_structured_output(output_schema, method=structured_output_method)
+            else:
+                structured_llm = base_llm.with_structured_output(output_schema)
             parsed = structured_llm.invoke(final_messages)
             if hasattr(parsed, 'model_dump'):
                 result = parsed.model_dump()
@@ -1159,11 +1156,9 @@ async def generate(
                                                     fb_out_tokens += len(enc.encode(delta_text))
                                                 except Exception:
                                                     pass
-                                            elif content['type'] == 'reasoning':
-                                                for summary in content['summary']:
-                                                    new_text = summary['text']
-                                                    if isinstance(new_text, str) and len(new_text) > 0:
-                                                        reasoning_so_far += new_text
+                                            elif model_options.is_reasoning_part(content):
+                                                for new_text in model_options.reasoning_texts(content):
+                                                    reasoning_so_far += new_text
                                                     reasoning_event = {
                                                         'generated_at': dt.now(timezone.utc).isoformat(),
                                                         'event': 'reasoning',
@@ -1234,13 +1229,11 @@ async def generate(
                                     if content['type'] == 'text':
                                         delta_text = content['text']
                                         ai_message += delta_text
-                                    elif content['type'] == 'reasoning':
+                                    elif model_options.is_reasoning_part(content):
                                         logger.debug('reasoning %s' % content)
-                                        for summary in content['summary']:
-                                            new_text = summary['text']
+                                        for new_text in model_options.reasoning_texts(content):
                                             logger.debug('reasoning summary delta: %s' % new_text)
-                                            if isinstance(new_text, str) and len(new_text) > 0:
-                                                reasoning_so_far += new_text
+                                            reasoning_so_far += new_text
                                             reasoning_event = {
                                                 'generated_at': dt.now(timezone.utc).isoformat(),
                                                 'event': 'reasoning',

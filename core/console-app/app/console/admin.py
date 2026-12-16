@@ -1,5 +1,7 @@
+from django import forms
 from django.contrib import admin
 from .models import *
+from .ai_model_options import HELP_TEXT as AI_MODEL_OPTIONS_HELP_TEXT, validate_options
 from guardian.admin import GuardedModelAdmin
 
 class PromptAdmin(GuardedModelAdmin):
@@ -23,7 +25,21 @@ class GroupMemberRoleAdmin(GuardedModelAdmin):
 class ConfigAdmin(GuardedModelAdmin):
     list_display = ('id', 'group_id', 'config_key', 'config_value')
 
+class AIModelAdminForm(forms.ModelForm):
+    class Meta:
+        model = AIModel
+        fields = '__all__'
+        help_texts = {'options': AI_MODEL_OPTIONS_HELP_TEXT}
+
+    def clean_options(self):
+        options = self.cleaned_data.get('options', '')
+        errors = validate_options(options)
+        if errors:
+            raise forms.ValidationError(errors)
+        return options
+
 class AIModelAdmin(GuardedModelAdmin):
+    form = AIModelAdminForm
     list_display = ('id', 'name', 'enabled', 'sort_order', 'ai_model_type', 'ai_model_class', 'ai_model_name', 'consumption_credits', 'consumption_credits_ft', 'input_token_price', 'output_token_price')
 
 class SearchEnginAdmin(GuardedModelAdmin):

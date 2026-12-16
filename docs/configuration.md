@@ -47,6 +47,34 @@ python3 -c "import secrets; print(secrets.token_urlsafe(32))"                   
 | `CHAT_ANALYTICS_MODEL` / `CHAT_ANALYTICS_REASONING_EFFORT` / `CHAT_ANALYTICS_TEMPERATURE` | チャット分析（キーワード・トピックの抽出）に使うOpenAIのモデルと、その推論の強さ・temperature。既定と考え方は `RAG_HELPER_*` と同じです。 |
 | `SEED_AI_MODELS` | `1`（既定）なら、初回起動時（AIモデルが未登録のとき）に初期のAIモデルを登録します。`0` なら登録しません。 |
 
+AIモデルの一覧は、別の環境との間でファイルに書き出し・取り込みができます。モデルのidは、プロンプトなどから参照されるため、取り込むときもそのまま保ちます。各環境で追加したモデルのidは200から振られます。
+
+```sh
+# 書き出す
+docker compose exec console-app python manage.py export_ai_models -o /tmp/ai_models.json
+# 取り込む（--dry-run で内容を確かめてから実行する。--update を付けると、同じモデルの差分も上書きする）
+docker compose exec console-app python manage.py import_ai_models /tmp/ai_models.json --dry-run
+```
+
+取り込み先に同じidの別のモデルがある場合は、何も取り込まずに止まります。
+
+AIモデルの「オプション」は、OpenAI・Anthropic・Googleで共通の形式（JSON）で書きます。推論の強さ（`reasoning`）・temperatureを送るか・組み込みのWeb検索・構造化出力を指定でき、各プロバイダーのパラメーターに変換されます。書き方は管理画面（Django Admin）のAIモデルの編集画面に表示されます。
+
+新しいモデルは、[LiteLLM](https://github.com/BerriAI/litellm) が公開しているモデルの一覧（価格・対応機能）から追加できます。価格・画像やPDFへの対応・オプションは一覧から作られます。追加した後、表示名などは管理画面で調整できます。
+
+```sh
+# 追加できるモデルを表示する（--provider openai / anthropic / gemini / cohere、--type llm / embedding / image で絞り込める）
+docker compose exec console-app python manage.py litellm_models list --provider anthropic
+# 左端のキーを指定して追加する（--dry-run で内容を確かめられる）
+docker compose exec console-app python manage.py litellm_models add claude-opus-5-5 --name "Claude Opus 5.5"
+# 登録済みのモデルの提供終了（予定）・後継モデル・価格の変更を確かめる
+docker compose exec console-app python manage.py litellm_models check
+```
+
+初期のAIモデルのうち、提供が終了したモデルは無効にしてあります。後継のモデル（例: `claude-sonnet-5-5`、`gemini/gemini-3.5-flash-lite`、`gpt-image-2.6-sunburst`）が必要なら、`litellm_models check` で確かめてから `add` で追加してください。
+
+一覧はGitHubから読みます。インターネットに出られない環境では、一覧のファイル（`model_prices_and_context_window.json`）を持ち込み、`--file` で指定してください。
+
 ## 3. 公開するドメイン・URL
 
 サーバーに置いてドメインで公開する手順は [deployment.md](deployment.md) を参照してください。
