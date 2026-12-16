@@ -30,6 +30,18 @@ from util.log_util import LogUtil
 from gen2go_platform.object_storage import get_s3_client
 
 
+def _helper_llm_kwargs() -> dict:
+    """RAG検索の補助に使うLLMの引数（モデル・推論の強さ・temperature）。"""
+    kwargs = {'model': settings.RAG_HELPER_MODEL.strip()}
+    reasoning_effort = settings.RAG_HELPER_REASONING_EFFORT.strip()
+    if reasoning_effort:
+        kwargs['reasoning_effort'] = reasoning_effort
+    temperature = settings.RAG_HELPER_TEMPERATURE.strip()
+    if temperature:
+        kwargs['temperature'] = float(temperature)
+    return kwargs
+
+
 class RagUtil(object):
     def __init__(self, log_util: LogUtil = Depends(LogUtil)):
         self.log_util = log_util
@@ -101,7 +113,7 @@ class RagUtil(object):
             raise HTTPException(status_code=400, detail='Embeddings not support')
         
         # llama_index_settings.llm = None
-        llama_index_settings.llm = llama_index_OpenAI(api_key=settings.OPENAI_API_KEY, model='gpt-4o-mini')
+        llama_index_settings.llm = llama_index_OpenAI(api_key=settings.OPENAI_API_KEY, **_helper_llm_kwargs())
 
         index = VectorStoreIndex.from_vector_store(vector_store)
         if index is None:
@@ -323,7 +335,7 @@ class RagUtil(object):
         Generate a concise retrieval query from conversation history + current query.
         Returns a single short Japanese query string.
         """
-        llm = ChatOpenAI(api_key=settings.OPENAI_API_KEY, model='gpt-4o-mini', temperature=0.0)
+        llm = ChatOpenAI(api_key=settings.OPENAI_API_KEY, **_helper_llm_kwargs())
         joined = "\n".join([f"- {x}" for x in history_and_query if x])
         prompt = (
             "以下はこれまでのユーザーの発話と現在の質問です。検索に最適な形に要約し、"
@@ -366,7 +378,7 @@ class RagUtil(object):
         """Use a small LLM to propose alternative search queries.
         Returns a list including the original query first.
         """
-        llm = ChatOpenAI(api_key=settings.OPENAI_API_KEY, model='gpt-4o-mini', temperature=0.2)
+        llm = ChatOpenAI(api_key=settings.OPENAI_API_KEY, **_helper_llm_kwargs())
         prompt = (
             "あなたは検索クエリの拡張器です。与えられた日本語の質問に対して、異なる表現や同義語、地名の表記ゆれ、具体化/一般化を用いた検索クエリを"
             f"{n}件、箇条書きで短く出力してください。前置きや説明は不要です。\n\n質問: {query}"
@@ -390,7 +402,7 @@ class RagUtil(object):
     def _llm_rerank_docs(self, docs: List[Document], query: str, top_n: int = 3) -> List[Document]:
         if not docs:
             return docs
-        llm = ChatOpenAI(api_key=settings.OPENAI_API_KEY, model='gpt-4o-mini', temperature=0.0)
+        llm = ChatOpenAI(api_key=settings.OPENAI_API_KEY, **_helper_llm_kwargs())
         # Prepare compact list
         items = []
         for i, d in enumerate(docs):
@@ -501,7 +513,7 @@ class RagUtil(object):
         ChatOpenAIにJSONのみを返させ、柔軟なキー抽出を行う。
         期待するJSON: {"filters":[{"key":"id_value","value":"1001"}]}
         """
-        llm = ChatOpenAI(api_key=settings.OPENAI_API_KEY, model='gpt-4o-mini', temperature=0.0)
+        llm = ChatOpenAI(api_key=settings.OPENAI_API_KEY, **_helper_llm_kwargs())
         allowed_keys = [
             'id_value',
             'row_data.ID',

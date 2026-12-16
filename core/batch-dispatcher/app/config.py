@@ -14,7 +14,12 @@ class Settings(BaseSettings):
     # SSL必須の環境では'require'以上を明示的に指定する。
     PG_SSLMODE: str = 'prefer'
     OPENAI_API_KEY: str = Field(default="", validation_alias="openai_api_key")
-    CHAT_ANALYTICS_MODEL: str = Field(default="", validation_alias="chat_analytics_model")
+    # チャット分析に使うOpenAIのモデル。
+    CHAT_ANALYTICS_MODEL: str = Field(default="gpt-6-luna", validation_alias="chat_analytics_model")
+    # 推論の強さ（none / low / medium / high など）。空なら送らない（推論モデル以外を使う場合）。
+    CHAT_ANALYTICS_REASONING_EFFORT: str = "none"
+    # temperature。空なら送らない（temperatureを受け付けないモデルがあるため）。
+    CHAT_ANALYTICS_TEMPERATURE: str = ""
     # core/apiのSAAS_FEATURES_ENABLEDと同じ考え方。'1'のときだけ、チャット分析の対象を
     # 請求プランで絞り込む（dispatcher.py）。
     SAAS_FEATURES_ENABLED: str = '0'

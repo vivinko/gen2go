@@ -41,6 +41,10 @@ python3 -c "import secrets; print(secrets.token_urlsafe(32))"                   
 | `COHERE_API_KEY` | Cohereの埋め込み |
 | `TAVILY_API_KEY` | プロンプトのツール「Web検索（Tavily）」 |
 | `GOOGLE_CSE_ID` / `GOOGLE_CSE_API_KEY` | プロンプトのツール「Web検索（Google）」 |
+| `RAG_HELPER_MODEL` | RAG検索の補助（会話の要約・クエリ拡張・再ランキング・メタデータフィルタの抽出）に使うOpenAIのモデル。既定は `gpt-6-luna`。 |
+| `RAG_HELPER_REASONING_EFFORT` | 上のモデルの推論の強さ（`none` / `low` / `medium` / `high` など）。既定は `none`。推論モデル以外を使う場合は空にしてください。 |
+| `RAG_HELPER_TEMPERATURE` | 上のモデルのtemperature。既定は空で、送りません。temperatureを受け付けるモデルを使う場合だけ設定してください（例: `0`）。 |
+| `CHAT_ANALYTICS_MODEL` / `CHAT_ANALYTICS_REASONING_EFFORT` / `CHAT_ANALYTICS_TEMPERATURE` | チャット分析（キーワード・トピックの抽出）に使うOpenAIのモデルと、その推論の強さ・temperature。既定と考え方は `RAG_HELPER_*` と同じです。 |
 | `SEED_AI_MODELS` | `1`（既定）なら、初回起動時（AIモデルが未登録のとき）に初期のAIモデルを登録します。`0` なら登録しません。 |
 
 ## 3. 公開するドメイン・URL

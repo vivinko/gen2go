@@ -19,6 +19,12 @@ class Settings(BaseSettings):
     GOOGLE_CSE_ID: str = ''
     GOOGLE_CSE_API_KEY: str = ''
     TOKEN_COUNT_ENCODING: str = 'cl100k_base'
+    # RAG検索の補助（会話の要約・クエリ拡張・再ランキング・メタデータフィルタの抽出）に使うOpenAIのモデル。
+    RAG_HELPER_MODEL: str = 'gpt-6-luna'
+    # 推論の強さ（none / low / medium / high など）。空なら送らない（推論モデル以外を使う場合）。
+    RAG_HELPER_REASONING_EFFORT: str = 'none'
+    # temperature。空なら送らない（temperatureを受け付けないモデルがあるため）。
+    RAG_HELPER_TEMPERATURE: str = ''
     # CORSで常に許可するオリジン（カンマ区切り）。プロンプトごとの許可ドメインに加えて許可する。
     DEFAULT_ALLOW_ORIGINS: str = ''
     PORT: str = '8080'

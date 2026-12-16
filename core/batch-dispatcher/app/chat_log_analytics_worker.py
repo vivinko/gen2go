@@ -21,7 +21,9 @@ logger.setLevel(logging.INFO)
 
 DEFAULT_TIMEZONE = os.environ.get("DEFAULT_TIMEZONE", "Asia/Tokyo")
 OPENAI_API_KEY = settings.OPENAI_API_KEY or os.environ.get("OPENAI_API_KEY", "")
-CHAT_ANALYTICS_MODEL = settings.CHAT_ANALYTICS_MODEL or os.environ.get("CHAT_ANALYTICS_MODEL", "")
+CHAT_ANALYTICS_MODEL = settings.CHAT_ANALYTICS_MODEL.strip()
+CHAT_ANALYTICS_REASONING_EFFORT = settings.CHAT_ANALYTICS_REASONING_EFFORT.strip()
+CHAT_ANALYTICS_TEMPERATURE = settings.CHAT_ANALYTICS_TEMPERATURE.strip()
 OPENAI_API_BASE = os.environ.get("OPENAI_API_BASE", "https://api.openai.com/v1")
 LLM_TIMEOUT_SEC = int(os.environ.get("LLM_TIMEOUT_SEC", "30"))
 MAX_LLM_CALLS_PER_PROMPT = int(os.environ.get("MAX_LLM_CALLS_PER_PROMPT", "200"))
@@ -212,6 +214,22 @@ def _load_category_hints(
     return [term for term, _ in counter.most_common(20)]
 
 
+_LLM_RESPONSE_SCHEMA = {
+    "name": "chat_log_analysis",
+    "strict": True,
+    "schema": {
+        "type": "object",
+        "properties": {
+            "keywords": {"type": "array", "items": {"type": "string"}},
+            "topics": {"type": "array", "items": {"type": "string"}},
+            "representative_question": {"type": "string"},
+        },
+        "required": ["keywords", "topics", "representative_question"],
+        "additionalProperties": False,
+    },
+}
+
+
 def _call_llm(prompt_text: str, category_hints: List[str]) -> Dict[str, Any]:
     if not OPENAI_API_KEY or not CHAT_ANALYTICS_MODEL:
         raise RuntimeError("OPENAI_API_KEY or CHAT_ANALYTICS_MODEL missing")
@@ -229,18 +247,27 @@ def _call_llm(prompt_text: str, category_hints: List[str]) -> Dict[str, Any]:
     user_parts.append("質問ログ:\n" + prompt_text)
     user_msg = "\n\n".join(user_parts)
 
+    kwargs: Dict[str, Any] = {}
+    if CHAT_ANALYTICS_REASONING_EFFORT:
+        kwargs["reasoning_effort"] = CHAT_ANALYTICS_REASONING_EFFORT
+    if CHAT_ANALYTICS_TEMPERATURE:
+        kwargs["temperature"] = float(CHAT_ANALYTICS_TEMPERATURE)
+
     response = _OPENAI.chat.completions.create(
         model=CHAT_ANALYTICS_MODEL,
-        temperature=0,
         messages=[
             {"role": "system", "content": system_msg},
             {"role": "user", "content": user_msg},
         ],
-        response_format={"type": "json_object"},
+        # 出力の形をスキーマで固定し、呼び出しごとのぶれを抑える
+        response_format={"type": "json_schema", "json_schema": _LLM_RESPONSE_SCHEMA},
         timeout=LLM_TIMEOUT_SEC,
+        **kwargs,
     )
-    content = response.choices[0].message.content
-    return json.loads(content)
+    result = json.loads(response.choices[0].message.content)
+    result["keywords"] = list(result.get("keywords") or [])[:10]
+    result["topics"] = list(result.get("topics") or [])[:5]
+    return result
 
 
 def _prepare_llm_input(session_texts: List[str]) -> str:

@@ -112,6 +112,11 @@ x-api-env: &api-env
   TAVILY_API_KEY: ${TAVILY_API_KEY:-}
   GOOGLE_CSE_ID: ${GOOGLE_CSE_ID:-}
   GOOGLE_CSE_API_KEY: ${GOOGLE_CSE_API_KEY:-}
+  # RAG検索の補助（会話の要約・クエリ拡張・再ランキング・メタデータフィルタの抽出）に使うOpenAIのモデル。
+  # 推論の強さ・temperatureは、空なら送らない。
+  RAG_HELPER_MODEL: ${RAG_HELPER_MODEL:-gpt-6-luna}
+  RAG_HELPER_REASONING_EFFORT: ${RAG_HELPER_REASONING_EFFORT-none}
+  RAG_HELPER_TEMPERATURE: ${RAG_HELPER_TEMPERATURE:-}
   # apiがCORSで常に許可するオリジン（プロンプトごとの許可ドメインに加えて許可する）。
   # 既定では、コンソールのホスト（PRODUCTION_HOST、未設定ならGEN2GO_DOMAINかlocalhost:CONSOLE_PORT）の
   # console./apps. × http/https を許可する。別の値にしたい場合は .env の DEFAULT_ALLOW_ORIGINS（カンマ区切り）で上書きする。
@@ -344,6 +349,10 @@ services:
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       # 1ならチャット分析の対象を請求プランで絞り込む（SaaS機能）。console-appと同じ値。
       SAAS_FEATURES_ENABLED: ${SAAS_FEATURES_ENABLED:-0}
+      # チャット分析に使うOpenAIのモデル。推論の強さ・temperatureは、空なら送らない。
+      CHAT_ANALYTICS_MODEL: ${CHAT_ANALYTICS_MODEL:-gpt-6-luna}
+      CHAT_ANALYTICS_REASONING_EFFORT: ${CHAT_ANALYTICS_REASONING_EFFORT-none}
+      CHAT_ANALYTICS_TEMPERATURE: ${CHAT_ANALYTICS_TEMPERATURE:-}
 
   chat-widget:
     build:
