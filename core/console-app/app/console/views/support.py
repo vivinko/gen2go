@@ -5,6 +5,7 @@ import smtplib
 from django.conf import settings
 from django.contrib import messages
 from django.core.mail import EmailMessage
+from django.http import Http404
 from django.shortcuts import render, redirect
 from django.urls import reverse
 
@@ -17,6 +18,9 @@ from ..utils import *
 logger = logging.getLogger('gen2go')
 
 def create(request):
+    # メールで届けるため、SMTP_SERVERが未設定なら画面ごと出さない
+    if not settings.SUPPORT_FORM_ENABLED:
+        raise Http404
     current_group = get_current_group(request)
     group_profile = GroupProfile.objects.filter(group_id = current_group.pk).first()
     if request.method == 'POST':

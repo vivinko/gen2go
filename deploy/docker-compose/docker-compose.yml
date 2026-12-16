@@ -32,6 +32,9 @@ x-console-env: &console-env
   DJANGO_SERIALIZE_KEY: ${DJANGO_SERIALIZE_KEY:?DJANGO_SERIALIZE_KEY is not set. See deploy/docker-compose/.env.example}
   # Djangoのデバッグ表示。1のときだけ有効（既定は無効）。外部に公開する環境では有効にしない。
   DJANGO_DEBUG: ${DJANGO_DEBUG:-0}
+  # SaaS運営向けの機能（料金プラン・代理店・運営者向け管理画面・モデルごとの消費クレジット）。
+  # 1のときだけ有効。api・worker・batch-dispatcherにも同じ値を渡す。
+  SAAS_FEATURES_ENABLED: ${SAAS_FEATURES_ENABLED:-0}
   # ブランド・運営者情報（すべて任意。未設定のリンクは画面に出さない。.env.example参照）
   BRAND_NAME: ${BRAND_NAME:-}
   BRAND_LOGO_URL: ${BRAND_LOGO_URL:-}
@@ -96,7 +99,8 @@ x-api-env: &api-env
   BRAND_NAME: ${BRAND_NAME:-Gen2Go}
   # ブラウザから見たapiのURL（生成画像のURLなどに使う）。console-appのAPI_ROOTと同じ値。
   API_ROOT: ${API_ROOT:-${GEN2GO_DOMAIN:+https://api.}${GEN2GO_DOMAIN:-http://localhost:${API_PORT:-8080}}}
-  SAAS_FEATURES_ENABLED: "0"
+  # 1なら生成前に請求プランを確認する（SaaS機能）。console-appと同じ値。
+  SAAS_FEATURES_ENABLED: ${SAAS_FEATURES_ENABLED:-0}
   # LLM・検索プロバイダーのAPIキー。使うものだけ.envで設定する。
   OPENAI_API_KEY: ${OPENAI_API_KEY:-}
   ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
@@ -338,6 +342,8 @@ services:
       PG_USER: ${PG_USER:-gen2go}
       PG_PASSWORD: ${PG_PASSWORD:?PG_PASSWORD is not set. See deploy/docker-compose/.env.example}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      # 1ならチャット分析の対象を請求プランで絞り込む（SaaS機能）。console-appと同じ値。
+      SAAS_FEATURES_ENABLED: ${SAAS_FEATURES_ENABLED:-0}
 
   chat-widget:
     build:

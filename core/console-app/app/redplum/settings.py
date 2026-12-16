@@ -449,6 +449,8 @@ EMAIL_SUBJECT_PREFIX = f'[{APP_NAME}]'
 # サポートへの問い合わせ（コンソールの「サポートへのお問い合わせ」）の宛先。カンマ区切り。
 SUPPORT_EMAIL_TO = _env('SUPPORT_EMAIL_TO')
 SUPPORT_EMAIL_FROM = _env('SUPPORT_EMAIL_FROM') or FROM_EMAIL
+# 「サポートへのお問い合わせ」はメールで届けるため、SMTP_SERVERを設定したときだけ有効にする。
+SUPPORT_FORM_ENABLED = bool(EMAIL_HOST)
 
 LOGGING = {
     'version': 1,

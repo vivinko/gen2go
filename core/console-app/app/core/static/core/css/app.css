@@ -211,10 +211,13 @@ a.text-decoration-none:hover {
     border-radius: 50%;
 }
 
-.icon-stack .feather {
+.icon-stack .feather,
+.app-dropdown .dropdown-item .icon-stack .feather {
     width: 1rem;
     height: 1rem;
+    margin: 0;
     vertical-align: 0;
+    color: inherit;
 }
 
 /* Icon-only button */

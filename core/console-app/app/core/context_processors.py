@@ -25,4 +25,5 @@ def AppConsts(request):
         'CONSOLE_ROOT': settings.CONSOLE_ROOT,
         'GEN2GO_JS_URL': settings.GEN2GO_JS_URL,
         'SUPPORT_CHAT_PROMPT_IDENTIFIER': settings.SUPPORT_CHAT_PROMPT_IDENTIFIER,
+        'SUPPORT_FORM_ENABLED': settings.SUPPORT_FORM_ENABLED,
     }

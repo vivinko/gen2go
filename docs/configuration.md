@@ -96,7 +96,7 @@ python3 -c "import secrets; print(secrets.token_urlsafe(32))"                   
 
 | 変数 | 既定値 | 説明 |
 |---|---|---|
-| `SMTP_SERVER` | なし | 空なら、メールを送らずに内容を console-app のログに出します。パスワードリセット・招待・メールアドレスの確認を使うには設定してください。 |
+| `SMTP_SERVER` | なし | 空なら、メールを送らずに内容を console-app のログに出します。パスワードリセット・招待・メールアドレスの確認・「サポートへのお問い合わせ」を使うには設定してください。空の場合、「サポートへのお問い合わせ」はメニューに表示しません。 |
 | `SMTP_PORT` | `587` | |
 | `SMTP_SECURITY` | `starttls` | `starttls` / `ssl`（465番）/ `none` |
 | `SMTP_USERNAME` / `SMTP_PASSWORD` | なし | |
@@ -117,5 +117,5 @@ python3 -c "import secrets; print(secrets.token_urlsafe(32))"                   
 | `PG_DATABASE` / `PG_USER` | `gen2go` | PostgreSQLのDB名・ユーザー名。ベクトルストア用のDB `gen2go_ks` は自動で作られます。 |
 | `MINIO_ROOT_USER` | `gen2go` | MinIOのユーザー名 |
 | `S3_BUCKET_NAME` | `gen2go-knowledge` | ナレッジドキュメントと生成画像を保存するバケット |
-| `SAAS_FEATURES_ENABLED` | `0` | SaaS運営向けの機能（料金プラン・代理店・運営者向け管理画面）。通常は `0` のままにしてください。 |
+| `SAAS_FEATURES_ENABLED` | `0` | SaaS運営向けの機能（料金プラン・代理店・運営者向け管理画面・ドキュメントメニューの「モデルごとの消費クレジット」）。console-app・api・worker・batch-dispatcherに同じ値が渡ります。通常は `0` のままにしてください。 |
 | `BACKUP_DIR` / `BACKUP_RETENTION_DAYS` | `./backups` / `7` | `backup.sh` の保存先と保持日数（[BACKUP.md](../deploy/docker-compose/BACKUP.md)） |
