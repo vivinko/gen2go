@@ -511,7 +511,7 @@ def batch_job(request, store_identifier, doc_identifier):
     existing_job = BatchJob.objects.filter(job_name=job_name_default).first()
 
     # プランに応じて利用可能な頻度を制限
-    plan = GroupProfile.objects.get(pk=doc.group.pk).charge_plan
+    plan = GroupProfile.objects.get(pk=doc.group.pk).effective_charge_plan
     allowed_frequencies = BATCH_JOB_ALLOWED_FREQUENCIES.get(plan, ['weekly'])
 
     def cron_to_initial(expr):

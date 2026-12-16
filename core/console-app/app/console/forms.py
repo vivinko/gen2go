@@ -1,3 +1,4 @@
+from django.conf import settings
 from django import forms
 from django.forms.models import BaseInlineFormSet
 from django.core.validators import FileExtensionValidator
@@ -31,7 +32,7 @@ class PromptForm(forms.ModelForm):
         self.fields['use_model'] = forms.ModelChoiceField(
             queryset=ai_model_queryset,
             label='使用モデル',
-            help_text='トライアルプランでは★が付いているモデルのみ使用できます',
+            help_text='トライアルプランでは★が付いているモデルのみ使用できます' if settings.SAAS_FEATURES_ENABLED else '',
             widget=forms.Select(attrs={'class': 'form-select'}))
         self.fields['system_message'].widget.attrs.update({
             'rows': 20,
@@ -48,7 +49,7 @@ class PromptForm(forms.ModelForm):
         if self.group.pk != 2:
             del self.fields['is_template']
         group_profile = GroupProfile.objects.filter(group=self.group).first()
-        if group_profile.charge_plan not in ['OWNER', 'PAID_BUSINESS', 'CUSTOM']:
+        if group_profile.effective_charge_plan not in ['OWNER', 'PAID_BUSINESS', 'CUSTOM']:
             del self.fields['custom_model_name']
 
         for field_name, field in self.fields.items():
@@ -74,7 +75,7 @@ class PromptKnowledgeStoreForm(forms.ModelForm):
             widget=forms.Select(attrs={'class': 'form-select'}))
         group_profile = GroupProfile.objects.filter(group=self.group).first()
         search_engine_queryset = SearchEngine.objects.filter(enabled=True).order_by('sort_order').all()
-        if group_profile.charge_plan not in ['OWNER']:
+        if group_profile.effective_charge_plan not in ['OWNER']:
             search_engine_queryset = SearchEngine.objects.filter(enabled=True, consumption_credits=0).order_by('sort_order').all()
         self.fields['search_engine'] = forms.ModelChoiceField(
             queryset=search_engine_queryset,
@@ -249,7 +250,7 @@ class PromptHowToUseForm(forms.ModelForm):
         )
         self.fields['use_chat_analytics'] = forms.BooleanField(
             label='チャット分析',
-            help_text='トライアルプランでは使用できません。（別途クレジットを消費します）',
+            help_text='トライアルプランでは使用できません。（別途クレジットを消費します）' if settings.SAAS_FEATURES_ENABLED else '別途クレジットを消費します。',
             required=False,
             widget=BootstrapCheckWidget(attrs={}, label='チャット分析を有効にする')
         )

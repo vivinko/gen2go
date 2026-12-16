@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.shortcuts import render, redirect
 from django.http import Http404
 from django.urls import reverse
@@ -589,11 +590,11 @@ def how_to_use(request, identifier):
             is_turning_on = (not prev_use_chat_analytics) and next_use_chat_analytics
             if is_turning_on:
                 group_profile = GroupProfile.objects.filter(group=prompt.group).first()
-                is_paid_plan = bool(group_profile) and group_profile.charge_plan != GroupProfile.CHARGE_PLAN_NO_CHARGE_PLAN
+                is_paid_plan = bool(group_profile) and group_profile.effective_charge_plan != GroupProfile.CHARGE_PLAN_NO_CHARGE_PLAN
                 log_config = Config.objects.filter(group=prompt.group, config_key='save_generation_log').first()
                 save_generation_log_enabled = bool(log_config) and log_config.config_value == '1'
                 if (not next_use_chat) or (not is_paid_plan) or (not save_generation_log_enabled):
-                    messages.error(request, 'チャット分析を有効にするには、ナレッジチャットON、課金プラン、ログ保存ONの設定が必要です。')
+                    messages.error(request, 'チャット分析を有効にするには、ナレッジチャットON、課金プラン、ログ保存ONの設定が必要です。' if settings.SAAS_FEATURES_ENABLED else 'チャット分析を有効にするには、ナレッジチャットON、ログ保存ONの設定が必要です。')
                 else:
                     prompt = form.save()
                     if not _kick_chat_analytics_batch(prompt):

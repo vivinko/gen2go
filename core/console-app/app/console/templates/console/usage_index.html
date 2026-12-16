@@ -40,12 +40,14 @@
                             <div class="text-white-75 small">消費クレジット</div>
                             <div class="text-lg fw-bold">
                                 {{ total_consumption_credits|intcomma }}
+                                {% if SAAS_FEATURES_ENABLED %}
                                 /
                                 {% if current_group_charge_plan == 'OWNER' %}&infin;
                                 {% elif current_group_charge_plan == 'CUSTOM' %}&infin;
                                 {% elif current_group_charge_plan == 'PAID' %}10000
                                 {% elif current_group_charge_plan == 'PAID_BUSINESS' %}60000
                                 {% else %}100{% endif %}
+                                {% endif %}
                             </div>
                         </div>
                         <i class="feather-xl text-white-50" data-feather="battery-charging"></i>

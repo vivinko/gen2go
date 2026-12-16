@@ -46,7 +46,7 @@ def index(request):
                 GroupProfile.CHARGE_PLAN_PAID: 10000,
                 GroupProfile.CHARGE_PLAN_PAID_BUSINESS: 50000,
             }
-            threshold = thresholds.get(group_profile.charge_plan)
+            threshold = thresholds.get(group_profile.effective_charge_plan)
             credits = group_profile.monthly_consumption_credits or 0
             if threshold is not None and credits > threshold:
                 plan_label = dict(GroupProfile.CHARGE_PLAN_CHOICES).get(group_profile.charge_plan, group_profile.charge_plan)
@@ -141,7 +141,10 @@ def profile_configs(request):
     group = get_current_group(request)
     group_profile = GroupProfile.objects.filter(group=group).first()
     for key in CONFIG_ITEMS.keys():
-        if 'ALL' in CONFIG_ITEMS[key]['charge_plan'] or group_profile.charge_plan in CONFIG_ITEMS[key]['charge_plan']:
+        # グループごとのAPIキーはSaaS機能でだけ使う（既定の構成では.envのAPIキーを使う）
+        if CONFIG_ITEMS[key].get('saas_only') and not settings.SAAS_FEATURES_ENABLED:
+            continue
+        if 'ALL' in CONFIG_ITEMS[key]['charge_plan'] or group_profile.effective_charge_plan in CONFIG_ITEMS[key]['charge_plan']:
             items.append({
                 'config_key': key,
                 'config_value': CONFIG_ITEMS[key]['default'] if 'default' in CONFIG_ITEMS[key] else '',

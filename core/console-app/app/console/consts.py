@@ -36,36 +36,42 @@ CONFIG_ITEMS = {
         'type': 'text',
         'default': '',
         'charge_plan': ['OWNER', 'SELF_KEY'],
+        'saas_only': True,
     },
     'azure_openai_api_key': {
         'label': 'Azure OPEN AI APIキー',
         'type': 'text',
         'default': '',
         'charge_plan': ['OWNER', 'SELF_KEY'],
+        'saas_only': True,
     },
     'azure_openai_endpoint': {
         'label': 'Azure OPEN AI エンドポイント',
         'type': 'text',
         'default': '',
         'charge_plan': ['OWNER', 'SELF_KEY'],
+        'saas_only': True,
     },
     'azure_openai_deployment_name': {
         'label': 'Azure OPEN AI デプロイメント名',
         'type': 'text',
         'default': '',
         'charge_plan': ['OWNER', 'SELF_KEY'],
+        'saas_only': True,
     },
     'google_api_key': {
         'label': 'Google Generative AI APIキー',
         'type': 'text',
         'default': '',
         'charge_plan': ['OWNER', 'SELF_KEY'],
+        'saas_only': True,
     },
     'anthoropic_api_key': {
         'label': 'Anthoropic APIキー',
         'type': 'text',
         'default': '',
         'charge_plan': ['OWNER', 'SELF_KEY'],
+        'saas_only': True,
     },
 }
 

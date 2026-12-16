@@ -451,6 +451,17 @@ class GroupProfile(models.Model):
     monthly_consumption_credits = models.IntegerField(default=0, verbose_name='月間消費クレジット')
     monthly_consumption_updated_at = models.DateTimeField(null=True, blank=True, verbose_name='月間消費更新日時')
 
+    @property
+    def effective_charge_plan(self):
+        """機能の制限に使う請求プラン。
+
+        請求プランによる制限はSaaS機能（SAAS_FEATURES_ENABLED=1）のときだけかける。
+        無効のときは、どのグループも制限のないOWNERとして扱う。
+        """
+        if not settings.SAAS_FEATURES_ENABLED:
+            return GroupProfile.CHARGE_PLAN_OWNER
+        return self.charge_plan
+
     def is_paid_user(self):
         return self.charge_plan in [GroupProfile.CHARGE_PLAN_PAID, GroupProfile.CHARGE_PLAN_PAID_BUSINESS, GroupProfile.CHARGE_PLAN_CUSTOM]
 

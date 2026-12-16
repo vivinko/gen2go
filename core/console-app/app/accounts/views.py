@@ -22,7 +22,7 @@ def auth(request):
     group_profile = GroupProfile.objects.filter(group=current_group).first()
     prompts = []
     prompt_params = {}
-    if group_profile.charge_plan != GroupProfile.CHARGE_PLAN_NO_CHARGE_PLAN:
+    if group_profile.effective_charge_plan != GroupProfile.CHARGE_PLAN_NO_CHARGE_PLAN:
         object_list = get_objects_for_group(current_group, 'console.view_prompt')
         for prompt in object_list:
             if prompt.use_chat:

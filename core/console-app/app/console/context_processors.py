@@ -14,7 +14,7 @@ def my_groups(request):
             for group in request.user.groups.all():
                 profile = GroupProfile.objects.get(pk=group.pk)
                 if current_group == group:
-                    current_group_charge_plan = profile.charge_plan
+                    current_group_charge_plan = profile.effective_charge_plan
                     current_group_owner = profile.owner_user
                 my_groups.append({
                     'id': group.pk,
