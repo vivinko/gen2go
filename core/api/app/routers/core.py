@@ -38,6 +38,7 @@ from util.rag_util import RagUtil
 from util.tool_util import ToolUtil, ToolMode, DataAnalysisMode
 from util.data_util import *
 from util.system_message_util import render_system_message
+from util.answer_payload import split_trailing_payload, merge_payload
 
 router = APIRouter()
 
@@ -1046,6 +1047,7 @@ async def generate(
                                 output_data_stream = parse_json_with_cleanup(ai_message)
                                 if output_data_stream and uses_answer_payload:
                                     ai_message_plain = output_data_stream.get('answer') or ''
+                                    ai_message_plain, _ = split_trailing_payload(ai_message_plain, partial=True)
                                     delta_answer = ai_message_plain[last_answer_len:]
                                     last_answer_len = len(ai_message_plain)
                                     extra_payload_stream = {
@@ -1183,6 +1185,7 @@ async def generate(
                                         output_data_stream = parse_json_with_cleanup(ai_message)
                                         if output_data_stream and uses_answer_payload:
                                             ai_message_plain = output_data_stream.get('answer') or ''
+                                            ai_message_plain, _ = split_trailing_payload(ai_message_plain, partial=True)
                                             delta_answer = ai_message_plain[last_answer_len:]
                                             last_answer_len = len(ai_message_plain)
                                             extra_payload_stream = {
@@ -1259,6 +1262,7 @@ async def generate(
                                 output_data_stream = parse_json_with_cleanup(ai_message)
                                 if output_data_stream and uses_answer_payload:
                                     ai_message_plain = output_data_stream.get('answer') or ''
+                                    ai_message_plain, _ = split_trailing_payload(ai_message_plain, partial=True)
                                     delta_answer = ai_message_plain[last_answer_len:]
                                     last_answer_len = len(ai_message_plain)
                                     extra_payload_stream = {
@@ -1362,6 +1366,9 @@ async def generate(
                     if fallback_payload:
                         extra_payload_value = fallback_payload
                 ai_message_output = coerce_ai_message_text(ai_message_output)
+                if uses_answer_payload:
+                    ai_message_output, trailing_payload = split_trailing_payload(ai_message_output)
+                    extra_payload_value = merge_payload(extra_payload_value, trailing_payload)
 
                 tool_util.apply_tool_context(context_docs)
                 context = None
@@ -1615,6 +1622,9 @@ async def generate(
             if fallback_payload:
                 extra_payload_value = fallback_payload
         ai_message_output = coerce_ai_message_text(ai_message_output)
+        if uses_answer_payload:
+            ai_message_output, trailing_payload = split_trailing_payload(ai_message_output)
+            extra_payload_value = merge_payload(extra_payload_value, trailing_payload)
 
         end_time = dt.now(timezone.utc)
         generation_time = end_time - start_time

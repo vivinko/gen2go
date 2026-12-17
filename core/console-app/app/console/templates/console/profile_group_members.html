@@ -19,8 +19,8 @@
             {% if request.user == group_owner %}
             <form method="POST" action="{{ action_url }}">
                 {% csrf_token %}
-                <div class="row" style="vertical-align: bottom;">
-                    <div class="col-md-7">
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-6">
                         <label class="small mb-1" for="{{ form.invitation_user_email.id_for_label }}">{{ form.invitation_user_email.label }} <span class="text-muted">{{ form.invitation_user_email.help_text }}</span></label>
                         {{ form.invitation_user_email }} {{ form.invitation_user_email.errors }}
                     </div>
@@ -28,8 +28,8 @@
                         <label class="small mb-1" for="{{ form.invitation_user_role.id_for_label }}">{{ form.invitation_user_role.label }} <span class="text-muted">{{ form.invitation_user_role.help_text }}</span></label>
                         {{ form.invitation_user_role }} {{ form.invitation_user_role.errors }}
                     </div>
-                    <div class="col-md-1" style="padding-top: 32px;">
-                        <input type="submit" class="btn btn-primary btn-user btn-block" value="招待" />
+                    <div class="col-md-2 d-grid">
+                        <input type="submit" class="btn btn-primary btn-user text-nowrap" value="招待" />
                     </div>
                 </div>
             </form>

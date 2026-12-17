@@ -30,7 +30,7 @@
     <div class="sb-nav-link-icon"><i data-feather="activity"></i></div>
     チャットログ分析
 </a>
-<div class="sb-sidenav-menu-heading">お支払い</div>
+<div class="sb-sidenav-menu-heading">{% if SAAS_FEATURES_ENABLED %}お支払い{% else %}利用状況{% endif %}</div>
 <a class="nav-link" href="{% host_url 'usage_index' host 'console' %}">
     <div class="sb-nav-link-icon"><i data-feather="bar-chart"></i></div>
     使用量
