@@ -46,7 +46,8 @@ class PromptForm(forms.ModelForm):
             widget=BootstrapCheckWidget(attrs={}, label='テンプレートとして使用する')
         )
 
-        if self.group.pk != 2:
+        # テンプレートは全グループの「テンプレートから作成」に表示されるので、管理者だけが設定できる
+        if not request.user.is_superuser:
             del self.fields['is_template']
         group_profile = GroupProfile.objects.filter(group=self.group).first()
         if group_profile.effective_charge_plan not in ['OWNER', 'PAID_BUSINESS', 'CUSTOM']:

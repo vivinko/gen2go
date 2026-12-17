@@ -425,3 +425,68 @@ class ChatLogIndexTests(TransactionTestCase):
             log.chat_index(request, self.prompt.identifier)
         rows = {item['description']: item['generated_user_name'] for item in captured['object_list']}
         self.assertEqual(rows, {'株式会社テスト': '山田 太郎', '質問1': '山田 太郎', '質問2': '（公開チャット）'})
+
+
+class PromptFormTemplateFieldTests(TestCase):
+    """「テンプレートとして使用する」は管理者（スーパーユーザー）にだけ表示する。"""
+
+    def _form_fields(self, user):
+        from types import SimpleNamespace
+
+        from console.forms import PromptForm
+
+        with mock.patch('console.forms.get_current_request', return_value=SimpleNamespace(user=user)):
+            return PromptForm(group=user.groups.get()).fields
+
+    def test_superuser_sees_template_field(self):
+        from django.contrib.auth.models import User
+
+        admin = User.objects.create_superuser('admin', 'admin@example.com', 'x')
+        self.assertIn('is_template', self._form_fields(admin))
+
+    def test_other_users_do_not_see_template_field(self):
+        from django.contrib.auth.models import User
+
+        User.objects.create_user('first', 'first@example.com', 'x')
+        # 以前は2番目に作られたグループ（ID 2）だけに表示していた
+        second = User.objects.create_user('second', 'second@example.com', 'x')
+        self.assertNotIn('is_template', self._form_fields(second))
+
+
+class TemplateCopyTests(TestCase):
+    """テンプレートから作成したプロンプトは、テンプレート側のグループへの参照を引き継がない。"""
+
+    def test_copy_drops_references_to_the_template_group(self):
+        import uuid
+        from types import SimpleNamespace
+
+        from django.contrib.auth.models import User
+
+        from console.models import KnowledgeStore, Prompt, Tool
+        from console.views import prompt as prompt_views
+
+        admin = User.objects.create_superuser('admin', 'admin@example.com', 'x')
+        admin_group = admin.groups.get()
+        store = KnowledgeStore.objects.create(group=admin_group, name='社内', identifier=uuid.uuid4())
+        helper = Prompt.objects.create(group=admin_group, name='helper', identifier=uuid.uuid4(), system_message='h')
+        template = Prompt.objects.create(
+            group=admin_group, name='テンプレート', identifier=uuid.uuid4(), system_message='s',
+            is_template=True, knowledge_store=store, allow_origins='https://admin.example.com',
+        )
+        Tool.objects.create(prompt=template, name='helper', description='d', invoke_prompt=helper)
+
+        user = User.objects.create_user('user', 'user@example.com', 'x')
+        user_group = user.groups.get()
+        with mock.patch.object(prompt_views, 'get_current_group', return_value=user_group):
+            prompt_views._copy_prompt(SimpleNamespace(user=user), Prompt.objects.get(pk=template.pk),
+                                      prefix=False, from_template=True)
+
+        copy = Prompt.objects.get(group=user_group)
+        self.assertEqual(copy.system_message, 's')
+        self.assertFalse(copy.is_template)
+        self.assertIsNone(copy.knowledge_store)
+        self.assertEqual(copy.allow_origins, '')
+        self.assertIsNone(Tool.objects.get(prompt=copy).invoke_prompt)
+        # テンプレート自体は変わらない
+        template.refresh_from_db()
+        self.assertEqual(template.knowledge_store, store)

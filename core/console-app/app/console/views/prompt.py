@@ -125,7 +125,7 @@ def template_copy(request, identifier):
     prompt = Prompt.objects.filter(is_template=True, identifier=identifier).first()
     if not prompt:
         raise FileNotFoundError
-    _copy_prompt(request, prompt, prefix=False)
+    _copy_prompt(request, prompt, prefix=False, from_template=True)
     messages.success(request, 'プロンプトを作成しました。')
     return redirect(reverse('prompt_index'))
 
@@ -182,7 +182,7 @@ def copy(request, identifier):
     messages.success(request, 'プロンプトを複製しました。')
     return redirect(reverse('prompt_index'))
 
-def _copy_prompt(request, prompt, prefix=True):
+def _copy_prompt(request, prompt, prefix=True, from_template=False):
     old_id = prompt.pk
     prompt.pk = None
     if prefix:
@@ -190,6 +190,10 @@ def _copy_prompt(request, prompt, prefix=True):
     prompt.identifier = uuid.uuid4()
     prompt.api_key = generate_api_key()
     prompt.group = get_current_group(request)
+    if from_template:
+        # テンプレートは別のグループのプロンプトなので、そのグループのナレッジストアや許可オリジンは引き継がない
+        prompt.knowledge_store = None
+        prompt.allow_origins = ''
     prompt.is_template = False
     prompt.save()
     assign_perm('console.view_prompt', get_current_group(request), prompt)
@@ -206,6 +210,8 @@ def _copy_prompt(request, prompt, prefix=True):
         old_tool_id = tool.pk
         tool.pk = None
         tool.prompt = prompt
+        if tool.invoke_prompt_id is not None and tool.invoke_prompt.group_id != prompt.group_id:
+            tool.invoke_prompt = None
         tool.save()
         tool_params = ToolParam.objects.filter(tool_id=old_tool_id).all()
         for tool_param in tool_params:
