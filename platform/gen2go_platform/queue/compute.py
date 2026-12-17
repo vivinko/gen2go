@@ -10,6 +10,11 @@ S3に置いた生成ジョブのペイロードへのポインタ）のため、
 
 payloadは {'job_id': ..., 'identifier': ..., 'job_kind': ...,
 's3_bucket': ..., 's3_key': ...} の形式を想定する。
+
+リトライ方針: `nack()` は、試行回数（`attempts`、poll()で取り出すたびに1増える）が
+`max_attempts` に達していなければ `status='pending'` に戻して再試行させ、達していれば
+`status='failed'` にして以後取り出さない。生成ジョブの失敗はLLMのAPIキー未設定など
+再試行しても直らないものが多く、無限に再試行するとLLM呼び出しの費用もかかり続けるため。
 """
 
 from __future__ import annotations
@@ -43,18 +48,28 @@ UPDATE compute_jobs SET status = 'done' WHERE id = :id
 """
 
 _NACK_SQL = """
-UPDATE compute_jobs SET status = 'pending', locked_at = NULL WHERE id = :id
+UPDATE compute_jobs
+SET status = CASE WHEN attempts >= :max_attempts THEN 'failed' ELSE 'pending' END,
+    locked_at = NULL
+WHERE id = :id
+RETURNING status
 """
+
+DEFAULT_MAX_ATTEMPTS = 3
 
 
 class PostgresComputeJobQueue:
-    def __init__(self, db_session_factory: Callable[[], Any]):
+    def __init__(self, db_session_factory: Callable[[], Any], max_attempts: int = DEFAULT_MAX_ATTEMPTS):
         """
         Args:
             db_session_factory: 呼ぶたびに新しいSQLAlchemy Sessionを返す
                 callable（例: `sessionmaker(bind=engine)`が返すクラス自体）。
+            max_attempts: 1件のジョブを実行する最大回数（初回を含む）。1以上。
         """
+        if max_attempts < 1:
+            raise ValueError('max_attempts は1以上を指定してください。')
         self._db_session_factory = db_session_factory
+        self._max_attempts = max_attempts
 
     def enqueue(self, payload: dict[str, Any]) -> None:
         from sqlalchemy import text
@@ -119,13 +134,21 @@ class PostgresComputeJobQueue:
         finally:
             db.close()
 
-    def nack(self, job: Job) -> None:
+    def nack(self, job: Job) -> bool:
+        """失敗したジョブを再試行待ちに戻す。
+
+        Returns:
+            試行回数が上限に達し、ジョブを`failed`にした（もう再試行しない）ならTrue。
+        """
         from sqlalchemy import text
 
         db = self._db_session_factory()
         try:
-            db.execute(text(_NACK_SQL), {'id': job.handle})
+            new_status = db.execute(
+                text(_NACK_SQL), {'id': job.handle, 'max_attempts': self._max_attempts}
+            ).scalar()
             db.commit()
+            return new_status == 'failed'
         except Exception:
             db.rollback()
             raise

@@ -119,14 +119,53 @@ def test_ack_marks_done():
     fake_session.close.assert_called_once()
 
 
-def test_nack_returns_to_pending():
+def test_init_rejects_non_positive_max_attempts():
+    with pytest.raises(ValueError):
+        PostgresComputeJobQueue(db_session_factory=MagicMock(), max_attempts=0)
+
+
+def test_nack_returns_to_pending_below_max_attempts():
     fake_session = MagicMock()
+    fake_session.execute.return_value.scalar.return_value = 'pending'
     session_factory = MagicMock(return_value=fake_session)
-    queue = PostgresComputeJobQueue(db_session_factory=session_factory)
+    queue = PostgresComputeJobQueue(db_session_factory=session_factory, max_attempts=5)
+
+    gave_up = queue.nack(Job(payload={}, handle=42))
+
+    assert gave_up is False
+    fake_session.execute.assert_called_once()
+    assert fake_session.execute.call_args[0][1] == {'id': 42, 'max_attempts': 5}
+    fake_session.commit.assert_called_once()
+    fake_session.close.assert_called_once()
+
+
+def test_nack_defaults_max_attempts_to_3():
+    fake_session = MagicMock()
+    fake_session.execute.return_value.scalar.return_value = 'pending'
+    queue = PostgresComputeJobQueue(db_session_factory=MagicMock(return_value=fake_session))
 
     queue.nack(Job(payload={}, handle=42))
 
-    fake_session.execute.assert_called_once()
-    assert fake_session.execute.call_args[0][1] == {'id': 42}
+    assert fake_session.execute.call_args[0][1]['max_attempts'] == 3
+
+
+def test_nack_reports_giving_up_when_job_marked_failed():
+    fake_session = MagicMock()
+    fake_session.execute.return_value.scalar.return_value = 'failed'
+    session_factory = MagicMock(return_value=fake_session)
+    queue = PostgresComputeJobQueue(db_session_factory=session_factory)
+
+    assert queue.nack(Job(payload={}, handle=42)) is True
     fake_session.commit.assert_called_once()
+
+
+def test_nack_rolls_back_on_error():
+    fake_session = MagicMock()
+    fake_session.execute.side_effect = RuntimeError('db down')
+    queue = PostgresComputeJobQueue(db_session_factory=MagicMock(return_value=fake_session))
+
+    with pytest.raises(RuntimeError):
+        queue.nack(Job(payload={}, handle=42))
+
+    fake_session.rollback.assert_called_once()
     fake_session.close.assert_called_once()

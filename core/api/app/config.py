@@ -57,6 +57,9 @@ class Settings(BaseSettings):
     # routers/core.py・routers/image_generation.py）をスキップする。
     SAAS_FEATURES_ENABLED: str = '0'
     BATCH_JOB_BUCKET_NAME: str = ''
+    # 非同期の生成ジョブ（POST /{identifier}/jobs）を実行する最大回数（初回を含む）。
+    # 失敗するたびに再試行し、この回数に達したらジョブを失敗（failed）にする。
+    COMPUTE_JOB_MAX_ATTEMPTS: str = '3'
     TOOL_RECURSION_LIMIT: str = '40'
     IMAGE_BUCKET_NAME: str = ''
 

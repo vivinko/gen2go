@@ -135,6 +135,8 @@ x-api-env: &api-env
   MANAGEMENT_API_ROOT: http://console-app:8080/api
   MANAGEMENT_API_KEY: ${MANAGEMENT_API_KEY:?MANAGEMENT_API_KEY is not set. See deploy/docker-compose/.env.example}
   BATCH_JOB_BUCKET_NAME: ${S3_BUCKET_NAME:-gen2go-knowledge}
+  # 非同期の生成ジョブを実行する最大回数（初回を含む）。達したらジョブを失敗にする（workerが使う）。
+  COMPUTE_JOB_MAX_ATTEMPTS: ${COMPUTE_JOB_MAX_ATTEMPTS:-3}
   S3_BUCKET_NAME: ${S3_BUCKET_NAME:-gen2go-knowledge}
   S3_ENDPOINT_URL: http://minio:9000
   S3_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-gen2go}
