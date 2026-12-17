@@ -36,5 +36,6 @@ Gen2Go のプロンプトは、生成AIへの指示に共通して使うメッ�
 - [AIアプリを作ってみよう](advanced/ai-app.md)
 - [テキスト埋め込みでないPDFファイルをナレッジストアに登録する](advanced/image-pdf.md)
 - [ナレッジストアをAPIで操作する](advanced/ks-api.md)
+- [グループをエクスポート・インポートする（別の環境への移行）](advanced/export-import.md)
 
 APIの仕様は、画面右上の「ドキュメント・ステータス」＞「APIドキュメント」（`https://api.<ドメイン>/redoc`）で確認できます。
