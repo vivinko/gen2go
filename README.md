@@ -46,6 +46,8 @@ docker compose up -d --build
 
 設定できる項目は [docs/configuration.md](docs/configuration.md) を、バックアップと復元は [deploy/docker-compose/BACKUP.md](deploy/docker-compose/BACKUP.md) を参照してください。
 
+画面での操作方法は [操作マニュアル](docs/manual/README.md) を参照してください。
+
 ## ライセンス
 
 [Apache License 2.0](LICENSE)。著作権表記と同梱しているソフトウェアの一覧は [NOTICE](NOTICE) にあります。

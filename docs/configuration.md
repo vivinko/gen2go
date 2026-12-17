@@ -150,4 +150,6 @@ docker compose exec console-app python manage.py litellm_models check
 | `MINIO_ROOT_USER` | `gen2go` | MinIOのユーザー名 |
 | `S3_BUCKET_NAME` | `gen2go-knowledge` | ナレッジドキュメントと生成画像を保存するバケット |
 | `SAAS_FEATURES_ENABLED` | `0` | SaaS運営向けの機能（料金プラン・代理店・運営者向け管理画面・ドキュメントメニューの「モデルごとの消費クレジット」）。console-app・api・worker・batch-dispatcherに同じ値が渡ります。通常は `0` のままにしてください。 |
+| `TRANSFER_EXPORT_RETENTION_DAYS` | `7` | グループのエクスポートファイル（グループ設定の「エクスポート」）と、インポートで取り込まなかったZIPを保存しておく日数。過ぎると `transfer-worker` が削除します。ファイルは `S3_BUCKET_NAME` のバケットの `exports/` に置かれます。 |
+| `TRANSFER_IMPORT_MAX_SIZE_MB` | `2048` | グループ設定の「インポート」でアップロードできるZIPの大きさの上限（MB） |
 | `BACKUP_DIR` / `BACKUP_RETENTION_DAYS` | `./backups` / `7` | `backup.sh` の保存先と保持日数（[BACKUP.md](../deploy/docker-compose/BACKUP.md)） |

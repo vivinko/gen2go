@@ -53,12 +53,26 @@ jobs:
     defaults:
       run:
         working-directory: core/console-app/app
+    services:
+      # transfer（グループのエクスポート・インポート）のテストが使う
+      postgres:
+        image: pgvector/pgvector:pg15
+        env:
+          POSTGRES_DB: gen2go
+          POSTGRES_USER: gen2go
+          POSTGRES_PASSWORD: ci-only-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U gen2go"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     env:
-      # 設定の読み込みに必要な値だけを与える（データベースには接続しない）。
       PRODUCTION_HOST: localhost
       PG_DATABASE: gen2go
       PG_USER: gen2go
-      PG_PASSWORD: unused
+      PG_PASSWORD: ci-only-password
       PG_HOST: 127.0.0.1
       PG_PORT: "5432"
       DJANGO_SECRET_KEY: ci-only-secret-key-not-used-anywhere-else
@@ -75,6 +89,8 @@ jobs:
       - run: python manage.py check
       - name: Check for missing migrations
         run: python manage.py makemigrations --check --dry-run
+      - name: Run tests
+        run: python manage.py test console transfer
 
   chat-widget:
     name: chat-widget (jest, build)

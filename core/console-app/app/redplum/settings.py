@@ -24,6 +24,14 @@ load_dotenv(os.path.join(BASE_DIR, '.env'))
 # 既定は無効。
 SAAS_FEATURES_ENABLED = os.environ.get('SAAS_FEATURES_ENABLED', '0') == '1'
 
+# グループのエクスポートファイルを保存しておく日数。過ぎたら削除する。
+TRANSFER_EXPORT_RETENTION_DAYS = int(os.environ.get('TRANSFER_EXPORT_RETENTION_DAYS', '7'))
+# エクスポート・インポートの作業用ディレクトリ（未設定ならOSの一時ディレクトリ）。
+TRANSFER_WORK_DIR = os.environ.get('TRANSFER_WORK_DIR', '').strip()
+# インポートでアップロードできるZIPの大きさの上限（MB）と、展開後の合計の上限（バイト）。
+TRANSFER_IMPORT_MAX_SIZE = int(os.environ.get('TRANSFER_IMPORT_MAX_SIZE_MB', '2048')) * 1024 * 1024
+TRANSFER_IMPORT_MAX_UNCOMPRESSED_SIZE = TRANSFER_IMPORT_MAX_SIZE * 10
+
 def _env(name, default=''):
     return os.environ.get(name, default).strip()
 
@@ -159,6 +167,7 @@ INSTALLED_APPS = [
     'core.apps.CoreConfig',
     'accounts.apps.AccountsConfig',
     'saas.apps.SaasConfig',
+    'transfer.apps.TransferConfig',
     'corsheaders',
     'django_hosts',
     'group_invitations',
@@ -471,6 +480,11 @@ LOGGING = {
             'handlers': ['console'],
             'level': 'DEBUG',
             'propagate': True,
-        }
+        },
+        'transfer': {
+            'handlers': ['console'],
+            'level': 'INFO',
+            'propagate': False,
+        },
     },
 }

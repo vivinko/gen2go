@@ -76,6 +76,7 @@ urlpatterns = [
     path('accounts/', include('allauth.urls')),
     path('accounts_api/', include('accounts.urls', namespace='accounts_api')),
     path('group_invitations/', include('group_invitations.urls', namespace='group_invitations')),
+    path('group/', include('transfer.urls')),
 ]
 
 if settings.SAAS_FEATURES_ENABLED:

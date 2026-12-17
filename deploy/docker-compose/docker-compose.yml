@@ -94,6 +94,10 @@ x-console-env: &console-env
   # 新規登録画面のGoogle reCAPTCHA v3。両方を設定したときだけ有効（既定は無効）。
   RECAPTCHA_PUBLIC_KEY: ${RECAPTCHA_PUBLIC_KEY:-}
   RECAPTCHA_PRIVATE_KEY: ${RECAPTCHA_PRIVATE_KEY:-}
+  # グループのエクスポートファイル（とインポートで取り込まなかったZIP）を保存しておく日数（既定7日）。過ぎたらtransfer-workerが削除する。
+  TRANSFER_EXPORT_RETENTION_DAYS: ${TRANSFER_EXPORT_RETENTION_DAYS:-7}
+  # グループのインポートでアップロードできるZIPの大きさの上限（MB）
+  TRANSFER_IMPORT_MAX_SIZE_MB: ${TRANSFER_IMPORT_MAX_SIZE_MB:-2048}
 
 x-api-env: &api-env
   BRAND_NAME: ${BRAND_NAME:-Gen2Go}
@@ -230,6 +234,28 @@ services:
     environment: *console-env
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:${CONSOLE_PORT:-8000}:8080"
+
+  # グループのエクスポート・インポートを処理する常駐プロセス。data_transfer_jobsテーブルを
+  # ポーリングして1件ずつ処理する。console-appと同じイメージ・環境変数で、起動コマンドだけ変える。
+  transfer-worker:
+    build:
+      context: ../..
+      dockerfile: core/console-app/app/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+      console-migrate:
+        condition: service_completed_successfully
+    environment:
+      <<: *console-env
+      # ログをすぐに docker compose logs へ出す
+      PYTHONUNBUFFERED: "1"
+    command: ["python", "manage.py", "run_transfer_worker"]
+    # 処理中のジョブを終えてから止まれるように、停止の猶予を長めにとる
+    stop_grace_period: 5m
 
   api:
     build:

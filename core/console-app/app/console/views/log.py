@@ -100,11 +100,11 @@ def download(request, identifier=None):
             item['input_tokens'],
             ''.join(item['ai_message']),
             item['output_tokens'],
-            ai_model_names[item['use_model_id']],
+            ai_model_names.get(item.get('use_model_id'), ''),
             item['max_tokens'],
             item['temperature'],
             knowledge_store_names[item['knowledge_store_identifier']] if item['knowledge_store_identifier'] in knowledge_store_names else '',
-            search_engine_names[item['search_engine_id']] if 'search_engine_id' in item and item['search_engine_id'] is not None else '',
+            search_engine_names.get(item.get('search_engine_id'), ''),
             item['model_api_key_mode'],
             item['save_content'],
             item['session_id'] if 'session_id' in item else '',
@@ -181,18 +181,17 @@ def chat_index(request, identifier):
                     rendered_message = str(segments)
                 if rendered_message:
                     human_messages.append(rendered_message)
-        if items[i]['system_params']:
-            description_values = [
-                str(value) for value in items[i]['system_params'].values() if value not in (None, '')
-            ]
-            if description_values:
-                items[i]['description'] = ','.join(description_values)
-                continue
-        # Fallback to human message summary when system params are absent or empty.
-        description = ','.join(human_messages)
-        items[i]['description'] = description if len(description) < 80 else description[:80] + '...'
         generated_user = group_user_keys.get(items[i].get('user_key', None), None)
         items[i]['generated_user_name'] = "%s %s" % (generated_user.last_name, generated_user.first_name) if generated_user else '（公開チャット）'
+        description_values = [
+            str(value) for value in (items[i]['system_params'] or {}).values() if value not in (None, '')
+        ]
+        if description_values:
+            items[i]['description'] = ','.join(description_values)
+        else:
+            # パラメーターがないときは、質問をつないだものを概要にする
+            description = ','.join(human_messages)
+            items[i]['description'] = description if len(description) < 80 else description[:80] + '...'
     request.session['chat_logs'] = items
 
     return render(request, 'console/chat_log_index.html', {

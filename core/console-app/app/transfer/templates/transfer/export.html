@@ -1,0 +1,116 @@
+{% extends 'core/layout.html' %}
+{% load humanize %}
+{% block title %}エクスポート{% endblock %}
+{% block headertitleicon %}download{% endblock %}
+{% block headertitle %}エクスポート{% endblock %}
+{% block content %}
+<div class="container-xl px-4 mt-4">
+    <nav class="nav nav-borders">
+        {% include 'console/_profile_tabs.html' with current='group_export' %}
+    </nav>
+    <hr class="mt-0 mb-4" />
+    <div class="card mb-4">
+        <div class="card-header">グループ「{{ group_name }}」をエクスポート</div>
+        <div class="card-body">
+            <p>
+                グループのユーザー・プロンプト・ナレッジストア（設定・文書・元のファイル・ベクトル）・ログを、1つのZIPファイルに出力します。
+                別の環境の「グループのインポート」で取り込めます。
+            </p>
+            <div class="alert alert-warning small">
+                ZIPファイルには、メンバーのメールアドレス・氏名、会話の内容、プロンプトとナレッジストアのAPIキーが含まれます。取り扱いに注意してください。
+                グループのAIのAPIキーの設定は出力しません。
+            </div>
+            <form method="POST">
+                {% csrf_token %}
+                {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+                {% for field in form %}
+                    {% if field.field.widget.input_type == 'checkbox' %}
+                    <div class="form-check mb-3" id="row-{{ field.name }}">
+                        <input class="form-check-input" type="checkbox" name="{{ field.name }}" id="{{ field.id_for_label }}"{% if field.value %} checked{% endif %}>
+                        <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        <div class="form-text">{{ field.help_text }}</div>
+                    </div>
+                    {% else %}
+                    <div class="mb-3" id="row-{{ field.name }}" style="max-width: 20rem;">
+                        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        <input class="form-control" type="date" name="{{ field.name }}" id="{{ field.id_for_label }}" value="{{ field.value|default_if_none:'' }}">
+                        <div class="form-text">{{ field.help_text }}</div>
+                        {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                    </div>
+                    {% endif %}
+                {% endfor %}
+                <button class="btn btn-primary" type="submit"{% if has_active_job %} disabled{% endif %}>エクスポートを開始</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header">エクスポートの履歴</div>
+        <div class="card-body">
+            {% if jobs %}
+            <div class="table-responsive">
+                <table class="table table-sm align-middle">
+                    <thead>
+                        <tr><th>開始日時</th><th>状態</th><th>内容</th><th>サイズ</th><th>保存期限</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                    {% for job in jobs %}
+                        <tr>
+                            <td>{{ job.created_at|date:'Y/m/d H:i' }}</td>
+                            <td>
+                                {% if job.status == 'succeeded' %}<span class="badge bg-success">完了</span>
+                                {% elif job.status == 'failed' %}<span class="badge bg-danger">失敗</span>
+                                {% elif job.status == 'running' %}<span class="badge bg-primary">処理中</span>
+                                {% elif job.status == 'pending' %}<span class="badge bg-secondary">待機中</span>
+                                {% else %}<span class="badge bg-light text-dark">期限切れ</span>{% endif %}
+                            </td>
+                            <td class="small">
+                                {% if job.status == 'succeeded' %}
+                                    ユーザー {{ job.result.counts.users|default:0 }}・プロンプト {{ job.result.counts.prompts|default:0 }}・ナレッジストア {{ job.result.counts.knowledge_stores|default:0 }}（文書 {{ job.result.counts.knowledge_documents|default:0|intcomma }}）・生成ログ {{ job.result.counts.generation_logs|default:0|intcomma }}
+                                    {% for warning in job.result.warnings %}<div class="text-warning">{{ warning }}</div>{% endfor %}
+                                {% elif job.status == 'failed' %}
+                                    <span class="text-danger">{{ job.error }}</span>
+                                {% elif job.status == 'running' %}
+                                    {% if job.progress.stage == 'vectors' %}ベクトル {{ job.progress.vectors|intcomma }} 件
+                                    {% elif job.progress.stage == 'generation_logs' %}生成ログ {{ job.progress.generation_logs|intcomma }} 件
+                                    {% elif job.progress.stage == 'knowledge_store' %}ナレッジストアを出力中
+                                    {% else %}出力中{% endif %}
+                                {% endif %}
+                            </td>
+                            <td>{% if job.size is not None %}{{ job.size|filesizeformat }}{% endif %}</td>
+                            <td>{% if job.expires_at and job.status == 'succeeded' %}{{ job.expires_at|date:'Y/m/d H:i' }}{% endif %}</td>
+                            <td>
+                                {% if job.status == 'succeeded' and job.requested_by_id == request.user.pk %}
+                                <a class="btn btn-sm btn-outline-primary" href="{% url 'group_export_download' job.identifier %}">ダウンロード</a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="mb-0 text-muted">まだエクスポートしていません。</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+<script>
+(function () {
+    var members = document.getElementById('id_include_members');
+    var passwordRow = document.getElementById('row-include_password_hashes');
+    var logs = document.getElementById('id_include_logs');
+    var sinceRow = document.getElementById('row-logs_since');
+    function sync() {
+        passwordRow.style.display = members.checked ? '' : 'none';
+        sinceRow.style.display = logs.checked ? '' : 'none';
+    }
+    members.addEventListener('change', sync);
+    logs.addEventListener('change', sync);
+    sync();
+    {% if has_active_job %}
+    setTimeout(function () { window.location.reload(); }, 5000);
+    {% endif %}
+})();
+</script>
+{% endblock %}

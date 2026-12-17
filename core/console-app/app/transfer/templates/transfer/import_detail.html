@@ -1,0 +1,157 @@
+{% extends 'core/layout.html' %}
+{% load humanize %}
+{% block title %}インポート{% endblock %}
+{% block headertitleicon %}upload{% endblock %}
+{% block headertitle %}インポート{% endblock %}
+{% block content %}
+<div class="container-xl px-4 mt-4">
+    <nav class="nav nav-borders">
+        {% include 'console/_profile_tabs.html' with current='group_import' %}
+    </nav>
+    <hr class="mt-0 mb-4" />
+    <div class="card mb-4">
+        <div class="card-header">
+            {{ job.file_name }} {% include 'transfer/_status_badge.html' %}
+        </div>
+        <div class="card-body">
+            {% if job.status == 'pending' or job.status == 'running' %}
+                <p>{% if job.options.phase == 'import' %}取り込んでいます。{% else %}ファイルの内容を確認しています。{% endif %}しばらくお待ちください。</p>
+                {% if job.options.phase == 'import' and job.progress.stage %}
+                <p class="small text-muted">
+                    {% if job.progress.stage == 'files' %}ナレッジストアのファイル {{ job.progress.files|intcomma }} 件
+                    {% elif job.progress.stage == 'vectors' %}ベクトル {{ job.progress.vectors|intcomma }} 件
+                    {% elif job.progress.stage == 'generation_logs' %}生成ログ {{ job.progress.generation_logs|intcomma }} 件
+                    {% elif job.progress.stage == 'message_histories' %}会話履歴 {{ job.progress.message_histories|intcomma }} 件
+                    {% else %}ナレッジストアを準備中{% endif %}
+                </p>
+                {% endif %}
+            {% elif job.status == 'failed' %}
+                <div class="alert alert-danger">{{ job.error }}</div>
+            {% elif job.status == 'cancelled' %}
+                <p class="text-muted">このインポートは取り消しました。</p>
+            {% elif job.status == 'expired' %}
+                <p class="text-muted">保存期限を過ぎたため、アップロードしたファイルは削除しました。</p>
+            {% endif %}
+
+            {% if preview %}
+            <h5 class="mt-2">ファイルの内容</h5>
+            <table class="table table-sm small" style="max-width: 48rem;">
+                <tr><th style="width: 14rem;">エクスポート元</th><td>{% if preview.source.kind == 'saas' %}SaaS版{% else %}セルフホスト版{% endif %}・グループ「{{ preview.group_name }}」</td></tr>
+                <tr><th>エクスポートした日時</th><td>{{ preview.exported_at }}</td></tr>
+                <tr><th>件数</th><td>
+                    ユーザー {{ preview.counts.users|default:0 }}・プロンプト {{ preview.counts.prompts|default:0 }}・
+                    ナレッジストア {{ preview.counts.knowledge_stores|default:0 }}（文書 {{ preview.counts.knowledge_documents|default:0|intcomma }}、ベクトル {{ preview.counts.vectors|default:0|intcomma }}）・
+                    生成ログ {{ preview.counts.generation_logs|default:0|intcomma }}・会話履歴 {{ preview.counts.message_histories|default:0|intcomma }}
+                </td></tr>
+                <tr><th>パスワード</th><td>{% if preview.options.include_password_hashes %}引き継ぐ{% else %}引き継がない（新しく作るユーザーは、移行後に設定します）{% endif %}</td></tr>
+            </table>
+            {% for warning in preview.warnings %}<div class="alert alert-warning small mb-2">{{ warning }}</div>{% endfor %}
+
+            <h5 class="mt-4">ユーザー</h5>
+            <table class="table table-sm small" style="max-width: 48rem;">
+                <thead><tr><th>ユーザー名</th><th>メールアドレス</th><th>取り込み方</th></tr></thead>
+                <tbody>
+                {% for user in preview.users %}
+                    <tr>
+                        <td>{{ user.username }}</td>
+                        <td>{{ user.email }}</td>
+                        <td>
+                            {% if user.action == 'owner' %}あなた（オーナー）
+                            {% elif user.action == 'existing' %}既にいるユーザーをグループに加える
+                            {% else %}新しく作る{% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% if preview.missing_models %}
+            <div class="alert alert-warning small">
+                この環境にないAIモデルがあります。該当するプロンプトやナレッジストアには、既定のモデルを設定します。<br>
+                {% for name in preview.missing_models %}{{ name }}{% if not forloop.last %}、{% endif %}{% endfor %}
+            </div>
+            {% endif %}
+            {% if preview.stores_to_rebuild %}
+            <div class="alert alert-info small">
+                次のナレッジストアは、元のファイルからベクトルを作り直します（埋め込みAPIの費用がかかります）。<br>
+                {% for name in preview.stores_to_rebuild %}{{ name }}{% if not forloop.last %}、{% endif %}{% endfor %}
+            </div>
+            {% endif %}
+            {% endif %}
+
+            {% if job.status == 'confirm' %}
+            <div class="d-flex gap-2 mt-3">
+                <form method="POST" action="{% url 'group_import_confirm' job.identifier %}">
+                    {% csrf_token %}
+                    <button class="btn btn-primary" type="submit">グループ「{{ group_name }}」に取り込む</button>
+                </form>
+                <form method="POST" action="{% url 'group_import_cancel' job.identifier %}">
+                    {% csrf_token %}
+                    <button class="btn btn-outline-secondary" type="submit">取り消す</button>
+                </form>
+            </div>
+            {% endif %}
+
+            {% if job.status == 'succeeded' %}
+            <h5 class="mt-4">取り込んだ件数</h5>
+            <p class="small">
+                ユーザー {{ job.result.counts.users|default:0 }}（新しく作成 {{ job.result.counts.users_created|default:0 }}）・
+                プロンプト {{ job.result.counts.prompts|default:0 }}・
+                ナレッジストア {{ job.result.counts.knowledge_stores|default:0 }}（文書 {{ job.result.counts.knowledge_documents|default:0|intcomma }}、ファイル {{ job.result.counts.knowledge_files|default:0|intcomma }}、ベクトル {{ job.result.counts.vectors|default:0|intcomma }}）・
+                生成ログ {{ job.result.counts.generation_logs|default:0|intcomma }}・
+                会話履歴 {{ job.result.counts.message_histories|default:0|intcomma }}・
+                日次集計 {{ job.result.counts.chat_analytics_daily|default:0|intcomma }}
+            </p>
+            {% if job.result.counts.documents_queued %}
+            <p class="small">文書 {{ job.result.counts.documents_queued|intcomma }} 件を学習待ちにしました。学習の状況は、各ナレッジストアの文書一覧で確認できます。</p>
+            {% endif %}
+            {% if job.result.actions %}
+            <h5 class="mt-4">要対応・お知らせ</h5>
+            <ul class="small">
+                {% for action in job.result.actions %}<li>{{ action }}</li>{% endfor %}
+            </ul>
+            {% endif %}
+
+            {% if initial_passwords %}
+            <h5 class="mt-4">新しく作ったユーザーの初期パスワード</h5>
+            <div class="alert alert-warning small">
+                この一覧は <strong>今回だけ</strong> 表示します。控えて各ユーザーに伝え、ログイン後にパスワードを変えてもらってください。
+            </div>
+            <table class="table table-sm small" style="max-width: 32rem;">
+                <thead><tr><th>ユーザー名</th><th>初期パスワード</th></tr></thead>
+                <tbody>
+                {% for row in initial_passwords %}<tr><td>{{ row.0 }}</td><td><code>{{ row.1 }}</code></td></tr>{% endfor %}
+                </tbody>
+            </table>
+            {% elif job.result.initial_passwords_shown %}
+            <p class="small text-muted">新しく作ったユーザーの初期パスワードは、表示済みです。分からなくなったときは、管理画面でパスワードを設定し直してください。</p>
+            {% endif %}
+
+            {% if reset_users %}
+            <h5 class="mt-4">パスワードの設定</h5>
+            <p class="small">次のユーザーは、まだパスワードが設定されていません。パスワード再設定のメールを送ると、各自で設定できます。</p>
+            <ul class="small">{% for user in reset_users %}<li>{{ user.username }}（{{ user.email }}）</li>{% endfor %}</ul>
+            {% if reset_sent %}
+            <p class="small text-muted">メールは送信済みです。届いていないユーザーは、ログイン画面の「パスワードを忘れた場合」から設定できます。</p>
+            {% else %}
+            <form method="POST" action="{% url 'group_import_password_reset' job.identifier %}">
+                {% csrf_token %}
+                <button class="btn btn-outline-primary btn-sm" type="submit">パスワード再設定のメールを送る</button>
+            </form>
+            {% endif %}
+            {% endif %}
+            {% endif %}
+
+            {% if job.status == 'failed' and job.object_key %}
+            <form method="POST" action="{% url 'group_import_cancel' job.identifier %}" class="mt-3">
+                {% csrf_token %}
+                <button class="btn btn-outline-secondary btn-sm" type="submit">アップロードしたファイルを削除する</button>
+            </form>
+            {% endif %}
+            <div class="mt-4"><a href="{% url 'group_import' %}">インポートの一覧に戻る</a></div>
+        </div>
+    </div>
+</div>
+{% if job.status == 'pending' or job.status == 'running' %}
+<script>setTimeout(function () { window.location.reload(); }, 3000);</script>
+{% endif %}
+{% endblock %}

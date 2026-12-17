@@ -6,7 +6,7 @@ from unittest import mock
 
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from django.test import TestCase
+from django.test import TestCase, TransactionTestCase
 
 from console import ai_model_transfer
 from console.ai_model_transfer import LOCAL_ID_START, TransferError
@@ -355,3 +355,73 @@ class LiteLLMModelsCommandTests(TestCase):
         self.assertIn('input_token_price: 0.2 -> 0.1', out)
         self.assertIn('unknown-model', out)
         self.assertIn('3 件に注意点があります', out)
+
+
+class ChatLogIndexTests(TransactionTestCase):
+    """チャット履歴の一覧（console/views/log.py の chat_index）。
+
+    生成ログは別の接続（GenerationLogStore）で読むため、書いた行が見えるよう確定させる。
+    """
+
+    def setUp(self):
+        import datetime
+        import uuid
+
+        from django.contrib.auth.models import User
+        from django.db import connection
+        from django.utils import timezone
+        from guardian.shortcuts import assign_perm
+
+        from accounts.utils import generate_user_hash
+        from console.models import Prompt
+
+        self.user = User.objects.create_user('owner', 'owner@example.com', 'x', first_name='太郎', last_name='山田')
+        group = self.group = self.user.groups.get()
+        self.prompt = Prompt.objects.create(group=group, name='p', identifier=uuid.uuid4(), system_message='s')
+        assign_perm('console.view_prompt', group, self.prompt)
+        user_key = generate_user_hash(self.user)
+        now = timezone.now()
+        for number, (key, params) in enumerate(((user_key, {'%company': '株式会社テスト'}), (user_key, {}), (None, {}))):
+            at = now - datetime.timedelta(hours=number + 1)
+            payload = {
+                'prompt_identifier': str(self.prompt.identifier), 'generated_at': at.isoformat(), 'group_id': group.pk,
+                'session_id': str(uuid.uuid4()), 'human_message': [f'質問{number}'], 'ai_message': ['回答'],
+                'system_params': params,
+            }
+            if key:
+                payload['user_key'] = key
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    'INSERT INTO generation_logs (prompt_identifier, generated_at, group_id, payload) VALUES (%s, %s, %s, %s::jsonb)',
+                    [str(self.prompt.identifier), at, group.pk, json.dumps(payload)],
+                )
+        self.addCleanup(self._delete_logs)
+
+    def _delete_logs(self):
+        from django.db import connection
+
+        # generation_logs はDjangoのモデルではないので、テストの後始末で消されない
+        with connection.cursor() as cursor:
+            cursor.execute('DELETE FROM generation_logs WHERE prompt_identifier = %s', [str(self.prompt.identifier)])
+        self.client.force_login(self.user)
+
+    def test_user_name_is_shown_with_and_without_system_params(self):
+        from django.contrib.sessions.backends.db import SessionStore
+        from django.test import RequestFactory
+
+        from console.views import log
+
+        request = RequestFactory().get(f'/chat_logs/{self.prompt.identifier}/')
+        request.user = self.user
+        request.session = SessionStore()
+        captured = {}
+
+        def render(request, template, context):
+            captured.update(context)
+            return None
+
+        with mock.patch('accounts.utils.get_current_group', return_value=self.group), \
+                mock.patch.object(log, 'render', side_effect=render):
+            log.chat_index(request, self.prompt.identifier)
+        rows = {item['description']: item['generated_user_name'] for item in captured['object_list']}
+        self.assertEqual(rows, {'株式会社テスト': '山田 太郎', '質問1': '山田 太郎', '質問2': '（公開チャット）'})
