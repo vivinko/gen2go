@@ -251,7 +251,7 @@ class PromptHowToUseForm(forms.ModelForm):
         )
         self.fields['use_chat_analytics'] = forms.BooleanField(
             label='チャット分析',
-            help_text='トライアルプランでは使用できません。（別途クレジットを消費します）' if settings.SAAS_FEATURES_ENABLED else '別途クレジットを消費します。',
+            help_text='トライアルプランでは使用できません。（別途クレジットを消費します）' if settings.SAAS_FEATURES_ENABLED else '分析にLLMを使うため、その料金が別途かかります。',
             required=False,
             widget=BootstrapCheckWidget(attrs={}, label='チャット分析を有効にする')
         )

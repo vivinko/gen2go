@@ -268,6 +268,26 @@ def process_job(
             rows = query.distinct().all()
             prompt_identifiers = [str(r[0]) for r in rows if r and r[0]]
 
+        if not prompt_identifiers:
+            # チャット分析を有効にしたプロンプトがない（初期状態ではこれが普通）
+            record_run(
+                session,
+                run_id=run_id,
+                job_name=job_name,
+                scheduled_for=scheduled_for,
+                invoked_at=now_utc,
+                status="skipped_no_prompts",
+                request_id=None,
+                error_message=None,
+                payload=payload,
+            )
+            if job.get("run_requested_at"):
+                clear_run_request(session, job_name)
+            else:
+                # 実行枠を消費しないと、次のポーリングから同じ枠でスキップを繰り返す
+                update_last_dispatched(session, job_name, scheduled_for)
+            return {"job_name": job_name, "status": "skipped_no_prompts"}
+
         if prompt_identifiers:
             tz_name = payload.get("timezone") or DEFAULT_TIMEZONE
             start_date = _parse_date(payload["start_date"]) if payload.get("start_date") else None
@@ -321,6 +341,9 @@ def process_job(
                 )
                 if job.get("run_requested_at"):
                     clear_run_request(session, job_name)
+                else:
+                    # 実行枠を消費しないと、次のポーリングから同じ枠でスキップを繰り返す
+                    update_last_dispatched(session, job_name, scheduled_for)
                 return {"job_name": job_name, "status": "skipped_no_logs"}
 
             payload = dict(payload)

@@ -323,8 +323,9 @@ services:
       S3_REGION_NAME: us-east-1
 
   # core/batch-dispatcherが実行する定期ジョブ（batch_jobsテーブル）を登録する一回限りの
-  # ジョブ。会話履歴の保持期限切れ削除（handler_name='message_history_cleanup'）を
-  # 登録する。update_or_createで冪等にしている。
+  # ジョブ。会話履歴の保持期限切れ削除（handler_name='message_history_cleanup'）と、
+  # 毎日のチャット分析（handler_name='chat_log_analytics'）を登録する。
+  # update_or_createで冪等にしている。
   batch-seed:
     build:
       context: ../..
@@ -346,6 +347,16 @@ services:
                 handler_name='message_history_cleanup',
                 cron='0 18 * * *',
                 tz='UTC',
+                enabled=True,
+            ),
+        )
+        # payloadが空なら、チャット分析を有効にしたプロンプトをすべて対象に、前日分のログを分析する
+        BatchJob.objects.update_or_create(
+            job_name='BATCH_CHAT_LOG_ANALYTICS',
+            defaults=dict(
+                handler_name='chat_log_analytics',
+                cron='0 2 * * *',
+                tz='Asia/Tokyo',
                 enabled=True,
             ),
         )
