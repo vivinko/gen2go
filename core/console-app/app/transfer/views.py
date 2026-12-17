@@ -16,7 +16,7 @@ from console.models import GroupProfile
 from core.storage_config import get_indexer_s3_bucket_name, get_s3_client
 
 from .forms import ExportForm
-from .jobs import decrypt_secret
+from .jobs import can_export_group, decrypt_secret
 from .models import DataTransferJob
 
 logger = logging.getLogger(__name__)
@@ -33,9 +33,17 @@ def _owned_group(request):
     return group, profile
 
 
+def _exportable_group(request):
+    """現在のグループを返す。エクスポートできなければ PermissionDenied。"""
+    group = get_current_group(request)
+    if not can_export_group(request.user, group):
+        raise PermissionDenied
+    return group
+
+
 @login_required
 def export_index(request):
-    group, _ = _owned_group(request)
+    group = _exportable_group(request)
     jobs = DataTransferJob.objects.filter(group=group, kind=DataTransferJob.KIND_EXPORT)
 
     if request.method == 'POST':
@@ -66,7 +74,7 @@ def export_index(request):
 
 @login_required
 def export_download(request, identifier):
-    group, _ = _owned_group(request)
+    group = _exportable_group(request)
     job = get_object_or_404(
         DataTransferJob,
         identifier=identifier,

@@ -7,7 +7,7 @@ from django.utils import timezone
 class ExportForm(forms.Form):
     include_members = forms.BooleanField(
         required=False, initial=True, label='グループのメンバーも含める',
-        help_text='オフにすると、オーナー（あなた）だけを出力します。',
+        help_text='オフにすると、グループのオーナーだけを出力します。',
     )
     include_password_hashes = forms.BooleanField(
         required=False, initial=False, label='メンバーのパスワードを引き継ぐ',

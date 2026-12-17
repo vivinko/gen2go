@@ -301,7 +301,19 @@ class ExportJobTests(_GroupFixture):
         job = DataTransferJob.objects.create(kind='export', group=self.group, requested_by=self.member)
         job = self._run(job)
         self.assertEqual(job.status, DataTransferJob.STATUS_FAILED)
-        self.assertIn('オーナー', job.error)
+        self.assertIn('権限がありません', job.error)
+
+    def test_superuser_creator_can_export(self):
+        admin = User.objects.create_superuser('admin', 'admin@example.com', 'admin-password')
+        self.group.user_set.add(admin)
+        GroupMemberRole.objects.create(group=self.group, user=admin, role='CREATOR')
+        job = DataTransferJob.objects.create(kind='export', group=self.group, requested_by=admin, options={'include_members': True})
+        job = self._run(job)
+        self.assertEqual(job.status, DataTransferJob.STATUS_SUCCEEDED, job.error)
+        with ExportReader(io.BytesIO(self.s3.uploaded[job.object_key])) as reader:
+            owners = [user['username'] for user in reader.users if user['is_owner']]
+        # 実行したのがスーパーユーザーでも、オーナーはグループのオーナーのまま
+        self.assertEqual(owners, ['owner'])
 
     def test_unexpected_error_hides_details(self):
         job = DataTransferJob.objects.create(kind='export', group=self.group, requested_by=self.owner)
@@ -381,6 +393,53 @@ class ExportViewTests(_GroupFixture):
         # メンバーの既定のグループは自分のグループなので、対象のグループに切り替えた状態を作る
         with mock.patch('transfer.views.get_current_group', return_value=self.group):
             self.assertEqual(self.client.get(reverse('group_export', urlconf='console.urls')).status_code, 403)
+
+    def _superuser(self, role):
+        admin = User.objects.create_superuser('admin', 'admin@example.com', 'admin-password')
+        self.group.user_set.add(admin)
+        if role:
+            GroupMemberRole.objects.create(group=self.group, user=admin, role=role)
+        self.client.force_login(admin)
+        return admin
+
+    def _get_as_member(self, name):
+        with mock.patch('transfer.views.get_current_group', return_value=self.group), \
+                mock.patch('console.context_processors.get_current_group', return_value=self.group):
+            return self.client.get(reverse(name, urlconf='console.urls'))
+
+    def test_superuser_creator_can_export(self):
+        admin = self._superuser('CREATOR')
+        response = self._get_as_member('group_export')
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'グループ「株式会社テスト」をエクスポート')
+        self.assertNotContains(response, reverse('group_import', urlconf='console.urls'))
+        with mock.patch('transfer.views.get_current_group', return_value=self.group):
+            self.client.post(reverse('group_export', urlconf='console.urls'), {'include_members': 'on', 'include_password_hashes': 'on'})
+        job = DataTransferJob.objects.get()
+        self.assertEqual((job.group, job.requested_by), (self.group, admin))
+        self.assertTrue(job.options['include_password_hashes'])
+
+    def test_superuser_without_role_row_counts_as_creator(self):
+        self._superuser(None)
+        self.assertEqual(self._get_as_member('group_export').status_code, 200)
+
+    def test_superuser_chat_user_cannot_export(self):
+        self._superuser('CHAT_ONLY')
+        self.assertEqual(self._get_as_member('group_export').status_code, 403)
+
+    def test_creator_who_is_not_superuser_cannot_export(self):
+        GroupMemberRole.objects.filter(user=self.member).update(role='CREATOR')
+        self.client.force_login(self.member)
+        self.assertEqual(self._get_as_member('group_export').status_code, 403)
+
+    def test_superuser_outside_the_group_cannot_export(self):
+        admin = User.objects.create_superuser('admin', 'admin@example.com', 'admin-password')
+        self.client.force_login(admin)
+        self.assertEqual(self._get_as_member('group_export').status_code, 403)
+
+    def test_superuser_creator_cannot_import(self):
+        self._superuser('CREATOR')
+        self.assertEqual(self._get_as_member('group_import').status_code, 403)
 
     def test_download_only_for_requester(self):
         job = DataTransferJob.objects.create(

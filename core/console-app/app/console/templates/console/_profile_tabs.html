@@ -5,8 +5,10 @@
 <a class="nav-link {% if current == 'profile_account' %} active{% endif %}" href="{% url 'profile_account' %}">グループ設定</a>
 <a class="nav-link {% if current == 'profile_group_members' %} active{% endif %}" href="{% url 'profile_group_members' %}">グループメンバー</a>
 <a class="nav-link {% if current == 'profile_configs' %} active{% endif %}" href="{% url 'profile_configs' %}">グループ動作設定</a>
-{% if current_group_my_role == 'OWNER' %}
+{% if current_group_my_role == 'OWNER' or current_group_my_role == 'CREATOR' and request.user.is_superuser %}
 <a class="nav-link {% if current == 'group_export' %} active{% endif %}" href="{% url 'group_export' %}">エクスポート</a>
+{% endif %}
+{% if current_group_my_role == 'OWNER' %}
 <a class="nav-link {% if current == 'group_import' %} active{% endif %}" href="{% url 'group_import' %}">インポート</a>
 {% endif %}
 {% endif %}

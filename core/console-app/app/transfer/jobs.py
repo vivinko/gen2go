@@ -11,7 +11,7 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
-from console.models import GroupProfile
+from console.models import GroupMemberRole, GroupProfile
 from core.storage_config import get_indexer_s3_bucket_name, get_s3_client
 
 from . import format as fmt
@@ -115,6 +115,25 @@ def export_options(job: DataTransferJob) -> ExportOptions:
     )
 
 
+def can_export_group(user, group) -> bool:
+    """グループをエクスポートできるか。
+
+    グループのオーナーと、そのグループにプロンプト作成者として参加しているスーパーユーザーに許可する。
+    """
+    if user is None or group is None:
+        return False
+    profile = GroupProfile.objects.filter(group=group).first()
+    if profile is None:
+        return False
+    if profile.owner_user_id == user.pk:
+        return True
+    if not user.is_superuser or not group.user_set.filter(pk=user.pk).exists():
+        return False
+    role = GroupMemberRole.objects.filter(group=group, user=user).values_list('role', flat=True).first()
+    # 権限の行がないメンバーは、画面と同じくプロンプト作成者として扱う
+    return (role or 'CREATOR') == 'CREATOR'
+
+
 def export_file_name(group_name: str, at: datetime.datetime) -> str:
     stamp = timezone.localtime(at).strftime('%Y%m%d-%H%M%S')
     return f'gen2go-export-{fmt.safe_name(group_name, "group")}-{stamp}.zip'
@@ -124,9 +143,9 @@ def run_export(job: DataTransferJob) -> None:
     group = job.group
     if group is None:
         raise JobError('グループが削除されています。')
-    profile = GroupProfile.objects.filter(group=group).first()
-    if profile is None or profile.owner_user_id != job.requested_by_id:
-        raise JobError('エクスポートできるのはグループのオーナーだけです。')
+    if not can_export_group(job.requested_by, group):
+        raise JobError('このグループをエクスポートする権限がありません。')
+    profile = GroupProfile.objects.get(group=group)
 
     options = export_options(job)
     source = OssSource(group, options)
