@@ -10,6 +10,9 @@ GroupImporter.run() と KnowledgeImporter の後に行う。ログの中の参�
 
 同じキー（生成ログはプロンプトと日時、日次集計は日付・プロンプト・ユーザー）のものが既にあれば、
 既にある方を残す。
+
+生成ログの文字列に含まれるNUL文字（U+0000）は取り除く。PostgreSQLのjsonbには入れられないため。
+DynamoDBに保存されていたログ（チャットに添付したPDFの中身など）には含まれることがある。
 """
 
 import json
@@ -34,6 +37,27 @@ _ANALYTICS_FIELDS = (
     'date', 'msg_count', 'turn_count', 'token_in_sum', 'token_out_sum', 'latency_avg_ms',
     'keywords', 'topics', 'sample_questions',
 )
+
+
+def _strip_nul(value: Any) -> tuple:
+    """値の中の文字列（辞書のキーを含む）からNUL文字を取り除く。(新しい値, 取り除いたか) を返す。"""
+    if isinstance(value, str):
+        return (value.replace('\x00', ''), True) if '\x00' in value else (value, False)
+    if isinstance(value, dict):
+        changed = False
+        cleaned = {}
+        for key, item in value.items():
+            key, key_changed = _strip_nul(key)
+            item, item_changed = _strip_nul(item)
+            cleaned[key] = item
+            changed = changed or key_changed or item_changed
+        return (cleaned, True) if changed else (value, False)
+    if isinstance(value, list):
+        items = [_strip_nul(item) for item in value]
+        if any(changed for _, changed in items):
+            return [item for item, _ in items], True
+        return value, False
+    return value, False
 
 
 def _batches(items: Iterable, size: int = _BATCH_SIZE) -> Iterable[list]:
@@ -160,8 +184,19 @@ class LogImporter:
 
         inserted = 0
         skipped = 0
-        logs = (self.rewrite_generation_log(payload) for payload in self.reader.iter_generation_logs())
-        for batch in _batches(log for log in logs if log is not None):
+        cleaned = 0
+
+        def logs():
+            nonlocal cleaned
+            for payload in self.reader.iter_generation_logs():
+                log = self.rewrite_generation_log(payload)
+                if log is None:
+                    continue
+                log, changed = _strip_nul(log)
+                cleaned += changed
+                yield log
+
+        for batch in _batches(logs()):
             rows = [
                 (
                     log['prompt_identifier'], log['generated_at'], log.get('lookup_key'), log['group_id'],
@@ -185,6 +220,10 @@ class LogImporter:
             self.progress('generation_logs', inserted)
         if skipped:
             self.result.actions.append(f'同じプロンプト・日時の生成ログが既にあったため、{skipped} 件は取り込みませんでした。')
+        if cleaned:
+            self.result.actions.append(
+                f'生成ログ {cleaned} 件に、保存できない文字（NUL文字）が含まれていたため、その文字を取り除いて取り込みました。'
+            )
         return inserted
 
     # --- 会話履歴 -----------------------------------------------------------------

@@ -28,11 +28,21 @@ from decimal import Decimal
 from typing import Any, Callable, Optional
 
 
+def _strip_nul(value: Any) -> Any:
+    """文字列からNUL文字（U+0000）を取り除く。PostgreSQLのTEXT・JSONBには入れられないため。"""
+    if isinstance(value, str) and '\x00' in value:
+        return value.replace('\x00', '')
+    return value
+
+
 def _to_json_serializable(value: Any) -> Any:
     if isinstance(value, Decimal):
         return float(value)
+    if isinstance(value, str):
+        # 添付したPDFから取り出した文字列などに含まれることがある
+        return _strip_nul(value)
     if isinstance(value, dict):
-        return {key: _to_json_serializable(val) for key, val in value.items()}
+        return {_strip_nul(key): _to_json_serializable(val) for key, val in value.items()}
     if isinstance(value, (list, tuple)):
         return [_to_json_serializable(item) for item in value]
     return value
@@ -97,9 +107,9 @@ class GenerationLogStore:
                 {
                     'prompt_identifier': generation_log.get('prompt_identifier'),
                     'generated_at': generation_log.get('generated_at'),
-                    'lookup_key': generation_log.get('lookup_key'),
+                    'lookup_key': _strip_nul(generation_log.get('lookup_key')),
                     'group_id': generation_log.get('group_id'),
-                    'prompt_user_identifier': generation_log.get('prompt_user_identifier'),
+                    'prompt_user_identifier': _strip_nul(generation_log.get('prompt_user_identifier')),
                     'payload': _json_dumps(generation_log),
                 },
             )

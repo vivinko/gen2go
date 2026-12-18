@@ -1,5 +1,6 @@
 """gen2go_platform.kvstore.generation_log_store.GenerationLogStore のテスト。"""
 
+import json
 from decimal import Decimal
 from unittest.mock import MagicMock
 
@@ -44,6 +45,23 @@ def test_put_log_keeps_large_fields_in_payload():
     assert params['lookup_key'] == 'job-1'
     assert params['group_id'] == 5
     session.commit.assert_called_once()
+
+
+def test_put_log_removes_nul_characters():
+    store, session = _postgres_store()
+
+    store.put_log({
+        'prompt_identifier': 'p-1',
+        'generated_at': '2026-08-10T00:00:00+00:00',
+        'prompt_user_identifier': 'p-1_user\x00',
+        'context': [{'page_content': 'stream\x00本文', 'meta\x00': ['a\x00b']}],
+    })
+
+    params = session.execute.call_args.args[1]
+    assert '\x00' not in params['payload']
+    assert '\\u0000' not in params['payload']
+    assert json.loads(params['payload'])['context'] == [{'page_content': 'stream本文', 'meta': ['ab']}]
+    assert params['prompt_user_identifier'] == 'p-1_user'
 
 
 # ----------------------------

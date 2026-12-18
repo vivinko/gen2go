@@ -3,6 +3,7 @@
 import datetime
 import io
 import json
+import zipfile
 
 from django.contrib.auth.models import User
 from django.db import connection
@@ -10,6 +11,7 @@ from django.utils import timezone
 
 from accounts.utils import generate_user_hash
 from console.models import AIModel, ChatAnalyticsDaily, SearchEngine
+from transfer import format as fmt
 from transfer.logs import LogImporter
 from transfer.reader import ExportReader
 from transfer.tests.test_import import _ImportFixture
@@ -108,6 +110,34 @@ class LogImportTests(_ImportFixture):
         self.assertEqual(result.counts['generation_logs'], 3)
         self.assertEqual(result.counts['message_histories'], 2)
         self.assertEqual(result.counts['chat_analytics_daily'], 1)
+
+    def test_nul_characters_in_generation_logs_are_removed(self):
+        data = self.zip_bytes()
+        # DynamoDBから出力したログには、添付したPDFの中身などでNUL文字が含まれることがある
+        source = io.BytesIO(data)
+        target = io.BytesIO()
+        with zipfile.ZipFile(source) as src, zipfile.ZipFile(target, 'w') as dst:
+            for info in src.infolist():
+                body = src.read(info)
+                if info.filename == fmt.GENERATION_LOGS_PATH:
+                    lines = []
+                    for line in body.decode().splitlines():
+                        log = json.loads(line)
+                        if log['user_key'] == self.owner_key:
+                            log['context'][0]['page_content'] = 'stream\x00本文\x00'
+                            log['extra\x00'] = ['a\x00b']
+                        lines.append(json.dumps(log, ensure_ascii=False))
+                    body = ('\n'.join(lines) + '\n').encode()
+                dst.writestr(info, body)
+        self.remove_source_data()
+        self.remove_source_logs()
+        result = self.import_logs(target.getvalue())
+
+        self.assertEqual(result.counts['generation_logs'], 3)
+        owner_log = next(row[4] for row in self.generation_logs(self.target_group) if row[1] == 'job-1')
+        self.assertEqual(owner_log['context'][0]['page_content'], 'stream本文')
+        self.assertEqual(owner_log['extra'], ['ab'])
+        self.assertTrue(any('NUL文字' in action and '1 件' in action for action in result.actions))
 
     def test_same_environment_rewrites_identifiers(self):
         data = self.zip_bytes()
