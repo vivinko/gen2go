@@ -115,7 +115,7 @@ docker compose exec console-app python manage.py litellm_models check
 | `BRAND_NAME` | `Gen2Go` | 画面のタイトル・ナビゲーション、メールの件名と署名、APIドキュメントのタイトル |
 | `BRAND_LOGO_URL` | 同梱のロゴ | ログイン画面のロゴ |
 | `BRAND_FAVICON_URL` | 同梱のファビコン | ファビコン |
-| `COMPANY_NAME` / `COMPANY_URL` | 非表示 | フッターの著作権表示、メールの署名 |
+| `COMPANY_NAME` / `COMPANY_URL` | 非表示 | フッターの著作権表示、メールの署名。運営者としての著作権表示で、Gen2Go本体のライセンス（Apache-2.0）とは別のものです。 |
 | `WEBSITE_URL` | 非表示 | メニュー「サービス紹介ページ」、ログイン画面のロゴのリンク、メールの署名 |
 | `DOCS_URL` | 非表示 | メニュー「操作方法・便利な使い方」 |
 | `STATUS_PAGE_URL` | 非表示 | メニュー「サービス提供状況」 |
@@ -123,6 +123,8 @@ docker compose exec console-app python manage.py litellm_models check
 | `CONTACT_URL` | ボタンを無効化 | 料金プラン画面の「お問い合わせ」（SaaS機能） |
 | `KINTONE_PLUGIN_URL` / `WORDPRESS_CHAT_PLUGIN_URL` | 非表示 | プロンプトの「使い方」画面に出す、プラグインのダウンロードリンク |
 | `SUPPORT_CHAT_PROMPT_IDENTIFIER` | 非表示 | コンソール右下のサポートチャットに使うプロンプトの識別子 |
+
+フッターには、上の設定に関係なく「Powered by Gen2Go」（このリポジトリへのリンク）が表示されます。`BRAND_NAME` を変えても、この表示は変わりません。
 
 ## 6. メール
 

@@ -1,4 +1,5 @@
 {# フッターの著作権表示とリンク。COMPANY_NAME / PRIVACY_POLICY_URL / TERMS_OF_SERVICE_URL が未設定の項目は出さない。 #}
-{% if COMPANY_NAME %}Copyright &copy; {% if COMPANY_URL %}<a href="{{ COMPANY_URL }}">{{ COMPANY_NAME }}</a>{% else %}{{ COMPANY_NAME }}{% endif %} {{ CURRENT_YEAR }} all rights reserved.{% else %}{{ APP_NAME }}{% endif %}
+{# 「Powered by Gen2Go」は BRAND_NAME に関係なく常に出す（このソフトウェア自体の表示）。 #}
+{% if COMPANY_NAME %}Copyright &copy; {% if COMPANY_URL %}<a href="{{ COMPANY_URL }}">{{ COMPANY_NAME }}</a>{% else %}{{ COMPANY_NAME }}{% endif %} {{ CURRENT_YEAR }} all rights reserved.　{% elif APP_NAME != 'Gen2Go' %}{{ APP_NAME }}　{% endif %}Powered by <a href="https://github.com/vivinko/gen2go" target="_blank" rel="noopener">Gen2Go</a>
 {% if PRIVACY_POLICY_URL %}　<a href="{{ PRIVACY_POLICY_URL }}">プライバシーポリシー</a>{% endif %}
 {% if TERMS_OF_SERVICE_URL %}　<a href="{{ TERMS_OF_SERVICE_URL }}">利用規約</a>{% endif %}
